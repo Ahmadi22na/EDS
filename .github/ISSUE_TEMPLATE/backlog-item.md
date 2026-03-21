@@ -10,14 +10,13 @@ assignees: ''
 ## Description
 [A short summary of what needs to be done and why. E.g., "As a user, I want to... so that..."]
 
-## Sub-tasks
-- [ ] Task A
-- [ ] Task B
+## What will be achieved / Acceptance Criteria
+- [ ] Criterion 1
+- [ ] Criterion 2 
 
 ## Technical Notes / Constraints
 [Any specific details, like database tables affected, algorithms to consider, or specific lab constraints.]
 
-## Acceptance Criteria
-- [ ] Criterion 1 (e.g., "The document is reviewed by the instructor")
-- [ ] Criterion 2 
-- [ ] Criterion 3
+## Sub-tasks (for the assignee)
+- [ ] Task A
+- [ ] Task B
