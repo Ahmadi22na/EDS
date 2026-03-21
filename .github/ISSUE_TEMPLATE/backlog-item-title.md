@@ -1,5 +1,5 @@
 ---
-name: Backlog Item
+name: Backlog Item Title
 about: Use this for adding new tasks to the EDS project
 title: ''
 labels: ''
