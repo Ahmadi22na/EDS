@@ -18,4 +18,4 @@ The relationships between these classes reflect the real workflow of exam distri
 
 Overall, the class diagram provides a clear structural foundation for implementing the automated scheduling and student distribution system.
 
-![Class Diagram](class_diagram.png)
+![Class Diagram](class_diagram.png) 
