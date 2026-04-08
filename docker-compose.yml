@@ -1,10 +1,10 @@
 services:
   web:
-    build: .
+    build: ./backend
     ports:
       - "5000:5000"
     volumes:
-      - .:/app:z  # Syncs your local code to the container
+      - ./backend:/app:z
     environment:
       - FLASK_APP=app.py
       - FLASK_DEBUG=1
