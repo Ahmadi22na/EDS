@@ -3,7 +3,7 @@ import os
 import models  # noqa F401
 from core.database import db
 from flask import Flask
-from flask_sqlalchemy import SQLAlchemy
+from flask_sqlalchemy import SQLAlchemy  # noqa F401
 from sqlalchemy import text
 
 app = Flask(__name__)
