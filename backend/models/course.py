@@ -19,3 +19,16 @@ class Course(db.Model):
 
     def __repr__(self):
         return f"<Course {self.course_name}>"
+
+
+class Section(db.Model):
+    __tablename__ = "sections"
+
+    section_id = db.Column(db.Integer, primary_key=True)
+    section_number = db.Column(db.Integer, nullable=False)
+    course_id = db.Column(
+        db.Integer, db.ForeignKey("courses.course_id"), nullable=False
+    )
+
+    def __repr__(self):
+        return f"<Section {self.section_number} for Course {self.course.course_name}>"
