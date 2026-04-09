@@ -1,0 +1,21 @@
+from app import db
+
+
+class Course(db.Model):
+    __tablename__ = "courses"
+
+    course_id = db.Column(db.Integer, primary_key=True)
+    course_name = db.Column(db.String(100), unique=True, nullable=False)
+    exam_duration = db.Column(db.Integer, nullable=False)
+    requires_random_seating = db.Column(db.Boolean, default=False)
+
+    # Relationships
+    sessions = db.relationship(
+        "Session", backref="course", lazy=True, cascade="all, delete-orphan"
+    )
+    sections = db.relationship(
+        "Section", backref="course", lazy=True, cascade="all, delete-orphan"
+    )
+
+    def __repr__(self):
+        return f"<Course {self.course_name}>"
