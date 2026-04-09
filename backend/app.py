@@ -15,31 +15,26 @@ app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 # Initialize the database
 db = SQLAlchemy(app)
 
+# Import models AFTER db is initialized
+from models import *
 
-def validate_db_connection():
-    """Validate database connection on startup"""
-    try:
-        with app.app_context():
-            # Try to execute a simple query
-            db.session.execute(text("SELECT 1"))
-            db.session.commit()
-            print("Database connection successful!")
-            return True
-    except Exception as e:
-        print(f"Database connection failed: {str(e)}")
-        return False
+# Create all database tables when app module loads
+with app.app_context():
+    db.create_all()
+    print("Database tables created!")
+
+
+# Validate connection once on first request
+try:
+    with app.app_context():
+        db.session.execute(text("SELECT 1"))
+        db.session.commit()
+        print("Database connection successful!")
+except Exception as e:
+    print(f"Database connection failed: {str(e)}")
+    raise
 
 
 @app.route("/")
 def index():
     return "System Online: EDS Backend is running!"
-
-
-if __name__ == "__main__":
-    # Validate database connection before running the app
-    if validate_db_connection():
-        print("Starting EDS Backend...")
-        app.run(host="0.0.0.0", port=5000, debug=True)
-    else:
-        print("Failed to connect to database. Check your DATABASE_URL configuration.")
-        exit(1)
