@@ -1,3 +1,21 @@
+## Setup
+
+Before you start working on the project, you need to set up your environment file.
+
+1. Copy the example environment file:
+```bash
+cp .env.example .env
+```
+
+2. Edit `.env` with your configuration (default values are included for local development)
+
+3. Start Docker containers:
+```bash
+docker-compose up --build
+```
+
+**Important:** Never commit your `.env` file to version control as it contains sensitive credentials. The `.env` file is already in `.gitignore`.
+
 ## Step 1: Write Code and Save (Commit)
 As you work, save your progress locally.
 

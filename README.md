@@ -22,7 +22,7 @@ The system generates an optimized schedule that ensures zero conflicts between e
 
 ## Getting Started
 ### Prerequisites
-* [List required software, e.g., XAMPP, Node.js, PostgreSQL]
+* Set up .env file with your database credentials (see CONTRIBUTING.md for details)
 
 ### Installation
 1. Clone the repo
