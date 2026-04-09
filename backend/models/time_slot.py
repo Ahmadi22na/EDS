@@ -1,4 +1,4 @@
-from app import db
+from core.database import db
 
 
 class TimeSlot(db.Model):
