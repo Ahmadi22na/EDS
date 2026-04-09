@@ -1,5 +1,6 @@
 import os
 
+import models  # noqa F401
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import text
@@ -14,9 +15,6 @@ app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 # Initialize the database
 db = SQLAlchemy(app)
-
-# Import models AFTER db is initialized
-from models import *
 
 # Create all database tables when app module loads
 with app.app_context():
