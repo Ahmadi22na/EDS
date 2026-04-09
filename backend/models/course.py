@@ -30,5 +30,10 @@ class Section(db.Model):
         db.Integer, db.ForeignKey("courses.course_id"), nullable=False
     )
 
+    # Relationships
+    students = db.relationship(
+        "Student", backref="section", lazy=True, cascade="all, delete-orphan"
+    )
+
     def __repr__(self):
         return f"<Section {self.section_number} for Course {self.course.course_name}>"
