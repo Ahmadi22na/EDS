@@ -1,12 +1,15 @@
+from datetime import datetime
+
 from ortools.sat.python import cp_model
 
 model = cp_model.CpModel()
 
 # --- MOCK DATA ---
 courses = {
-    "CS101": {"enrolled": 50, "duration": 60},
-    "HUM100": {"enrolled": 300, "duration": 90},
-    "MATH201": {"enrolled": 120, "duration": 120},
+    "CS101_Sec1": {"enrolled": 50, "duration": 60},
+    "HUM100_Sec1": {"enrolled": 150, "duration": 90},
+    "HUM100_Sec2": {"enrolled": 150, "duration": 90},
+    "MATH201_Sec1": {"enrolled": 120, "duration": 120},
 }
 labs = {
     "Lab_1": {"capacity": 40},
@@ -15,14 +18,35 @@ labs = {
 }
 # Accounts for the 10-min break rule
 sessions = {
-    "Session_1": {"date": "2026-05-18", "start_time": "10:00", "end_time": "11:00"},
+    "Session_1": {
+        "date": "2026-05-18",
+        "start_time": "10:00",
+        "end_time": "12:00",
+    },  # 120 mins
     "Session_2": {
         "date": "2026-05-18",
-        "start_time": "11:30",
-        "end_time": "12:30",
-    },
-    "Session_3": {"date": "2026-05-19", "start_time": "10:00", "end_time": "12:00"},
+        "start_time": "12:30",
+        "end_time": "14:30",
+    },  # 120 mins
+    "Session_3": {
+        "date": "2026-05-19",
+        "start_time": "10:00",
+        "end_time": "12:00",
+    },  # 120 mins
+    "Session_4": {
+        "date": "2026-05-19",
+        "start_time": "12:30",
+        "end_time": "14:30",
+    },  # 120 mins
 }
+
+
+# Helper function to calculate session duration in minutes
+def get_session_duration(start, end):
+    time_format = "%H:%M"
+    tdelta = datetime.strptime(end, time_format) - datetime.strptime(start, time_format)
+    return int(tdelta.total_seconds() / 60)
+
 
 # --- DECISION VARIABLES ---
 # Decision variable: number of students assigned to each (course, lab, session) tuple
@@ -31,14 +55,21 @@ assigned_students = {}
 is_lab_open = {}
 
 for c in courses:
-    for l in labs:  # noqa: E741
-        for s in sessions:
-            # Integer variable: number of students assigned to this course-lab-session combination
+    course_duration = courses[c]["duration"]
+    for s in sessions:
+        session_duration = get_session_duration(
+            sessions[s]["start_time"], sessions[s]["end_time"]
+        )
+        for l in labs:
             assigned_students[(c, l, s)] = model.NewIntVar(
                 0, labs[l]["capacity"], f"assigned_{c}_{l}_{s}"
             )
-            # Boolean variable: whether this lab session is open for this course
             is_lab_open[(c, l, s)] = model.NewBoolVar(f"open_{c}_{l}_{s}")
+
+            # 2. APPLY THE DURATION CONSTRAINT
+            # If the session is too short for the exam, mathematically forbid the solver from opening this lab
+            if session_duration < course_duration:
+                model.Add(is_lab_open[(c, l, s)] == 0)
 
 # --- HARD CONSTRAINTS ---
 # FR-Algo-02: Capacity Enforcement
@@ -91,22 +122,6 @@ for c in courses:
     model.Add(sum(total_seats_for_course) == enrolled_count)
 
 print("Constraitnt 4 done")
-
-
-# Total Allocation Rule
-# "Every enrolled student must be allocated a seat."
-for c in courses:
-    # 1. Gather all the assigned student variables for this specific course across ALL labs and ALL sessions
-    # List of variables representing student assignments for this course across all available lab-sessions
-    total_seats_for_course = [
-        assigned_students[(c, l, s)] for l in labs for s in sessions
-    ]
-
-    # 2. Tell the algorithm that the sum of these assigned seats MUST exactly equal the total enrolled headcount
-    # Total number of students enrolled in this course
-    enrolled_count = courses[c]["enrolled"]
-    model.Add(sum(total_seats_for_course) == enrolled_count)
-print("Constraitnt 5 done")
 
 
 # --- OBJECTIVE FUNCTION ---
