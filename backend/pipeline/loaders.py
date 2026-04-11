@@ -27,11 +27,10 @@ def load_students() -> list[dict]:
 
 
 def load_courses() -> list[dict]:
-
     """
     Load all courses from the database and return as a list of dicts.
     """
-    
+
     with get_session() as session:
         courses = session.query(Course).all()
         return [
@@ -44,7 +43,6 @@ def load_courses() -> list[dict]:
 
 
 def load_labs() -> list[dict]:
-
     """
     Load all labs from the database and return as a list of dicts.
     """
