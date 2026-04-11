@@ -3,7 +3,8 @@
 from .course import Course, Section
 from .lab import Device, Lab
 from .student import Student, StudentSession
-from .time_slot import Session, TimeSlot
+from .time_slot import TimeSlot
+from .session import Session
 
 __all__ = [
     "Course",

@@ -10,10 +10,15 @@ class Lab(db.Model):
 
     # Relationships
     sessions = db.relationship(
-        "Session", backref="lab", lazy=True, cascade="all, delete-orphan"
+        "Session",
+        back_populates="lab",
+        cascade="all, delete-orphan"
     )
+
     devices = db.relationship(
-        "Device", backref="lab", lazy=True, cascade="all, delete-orphan"
+        "Device",
+        back_populates="lab",
+        cascade="all, delete-orphan"
     )
 
     def __repr__(self):
@@ -25,11 +30,21 @@ class Device(db.Model):
 
     device_id = db.Column(db.Integer, primary_key=True)
     device_number = db.Column(db.String(100), unique=True, nullable=False)
-    lab_id = db.Column(db.Integer, db.ForeignKey("labs.lab_id"), nullable=False)
+
+    lab_id = db.Column(
+        db.Integer, db.ForeignKey("labs.lab_id"), nullable=False
+    )
 
     # Relationships
-    lab = db.relationship("Lab", backref="devices")
-    student_sessions = db.relationship("StudentSession", backref="device", lazy=True)
+    lab = db.relationship(
+        "Lab",
+        back_populates="devices"
+    )
+
+    student_sessions = db.relationship(
+        "StudentSession",
+        back_populates="device"
+    )
 
     def __repr__(self):
-        return f"<Device {self.device_number} in Lab {self.lab.lab_name}>"
+        return f"<Device {self.device_number}>"

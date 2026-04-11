@@ -11,10 +11,15 @@ class Course(db.Model):
 
     # Relationships
     sessions = db.relationship(
-        "Session", backref="course", lazy=True, cascade="all, delete-orphan"
+        "Session",
+        back_populates="course",
+        cascade="all, delete-orphan"
     )
+
     sections = db.relationship(
-        "Section", backref="course", lazy=True, cascade="all, delete-orphan"
+        "Section",
+        back_populates="course",
+        cascade="all, delete-orphan"
     )
 
     def __repr__(self):
@@ -31,8 +36,15 @@ class Section(db.Model):
     )
 
     # Relationships
+    course = db.relationship(
+        "Course",
+        back_populates="sections"
+    )
+
     students = db.relationship(
-        "Student", backref="section", lazy=True, cascade="all, delete-orphan"
+        "Student",
+        back_populates="section",
+        cascade="all, delete-orphan"
     )
 
     def __repr__(self):
