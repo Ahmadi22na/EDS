@@ -10,7 +10,9 @@ from sqlalchemy import text
 
 app = Flask(__name__)
 
-app.config["SQLALCHEMY_DATABASE_URI"] = "postgresql://admin:supersecret@db:5432/scheduler_db"
+app.config["SQLALCHEMY_DATABASE_URI"] = (
+    "postgresql://admin:supersecret@db:5432/scheduler_db"
+)
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 # Fetch the database URL from the environment variables (provided by Docker)
@@ -45,7 +47,7 @@ def index():
     return "System Online: EDS Backend is running!"
 
 
-#________________________________
+# ________________________________
 
 
 if __name__ == "__main__":
