@@ -1,5 +1,3 @@
-version: "3.9"
-
 services:
 
   # ── PostgreSQL ──────────────────────────────────────────────────────────────
@@ -7,13 +5,15 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER:     eds
-      POSTGRES_PASSWORD: eds_secret
-      POSTGRES_DB:       eds_db
+      POSTGRES_USER:     ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB:       ${POSTGRES_DB}
+    env_file:
+      - .env
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U eds -d eds_db"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -26,20 +26,17 @@ services:
     restart: unless-stopped
     ports:
       - "5000:5000"
-    environment:
-      FLASK_ENV:           production
-      SECRET_KEY:          change-me-in-production-please
-      DATABASE_URL:        postgresql://eds:eds_secret@db:5432/eds_db
-      SOLVER_TIME_LIMIT_MACRO: 60
-      SOLVER_TIME_LIMIT_MICRO: 30
+    env_file:
+      - .env
     volumes:
+      - ./backend:/app:z  # Crucial for live-reloading your algorithm code!
       - uploads_data:/app/uploads
       - outputs_data:/app/outputs
     depends_on:
       db:
         condition: service_healthy
 
-  # ── Nginx reverse proxy ────────────────────────────────────────────────────
+  # ── Nginx reverse proxy ───────────────────────────────────────────────────
   nginx:
     image: nginx:1.25-alpine
     restart: unless-stopped
