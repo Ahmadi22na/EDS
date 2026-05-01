@@ -14,11 +14,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy source
 COPY . .
 
-# Create runtime dirs
-RUN mkdir -p uploads outputs
-
-ENV FLASK_ENV=production \
-    PYTHONUNBUFFERED=1 \
+ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 
 EXPOSE 5000
