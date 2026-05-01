@@ -30,10 +30,22 @@ from sqlalchemy.exc import IntegrityError
 
 from extensions import db
 from models import (
-    Course, Section, Student, Lab, Device,
-    Session, TimeSlot, LabAvailability, StudentSession,
+    Course,
+    Section,
+    Student,
+    Lab,
+    Device,
+    Session,
+    TimeSlot,
+    LabAvailability,
+    StudentSession,
 )
-from pipeline import parse_courses_file, parse_labs_file, parse_students_file, ParseError
+from pipeline import (
+    parse_courses_file,
+    parse_labs_file,
+    parse_students_file,
+    ParseError,
+)
 # from algo import (
 #     MacroScheduler, MacroSchedulerError,
 #     MicroScheduler, MicroSchedulerError,
@@ -45,8 +57,8 @@ from pipeline import parse_courses_file, parse_labs_file, parse_students_file, P
 logger = logging.getLogger(__name__)
 
 # ─── Scheduling constants (Tasks 6) ──────────────────────────────────────────
-SLOT_BUFFER_MINUTES = 10   # gap before the first exam in a slot
-SESSION_GAP_MINUTES = 10   # mandatory break between consecutive sessions
+SLOT_BUFFER_MINUTES = 10  # gap before the first exam in a slot
+SESSION_GAP_MINUTES = 10  # mandatory break between consecutive sessions
 
 
 class ServiceError(Exception):
@@ -56,6 +68,7 @@ class ServiceError(Exception):
 # ─────────────────────────────────────────────────────────────────────────────
 # Time helpers
 # ─────────────────────────────────────────────────────────────────────────────
+
 
 def _parse_hhmm(s: str) -> datetime:
     """Parse 'HH:MM' into a datetime (date portion is today — used for arithmetic only)."""
@@ -83,17 +96,17 @@ def _split_slot_into_sessions(
     Returns list of (actual_start, actual_end) HH:MM strings, one per session.
     Raises ServiceError if the slot cannot accommodate all sessions.
     """
-    exam_mins   = int(round(exam_duration_h * 60))
-    t_start     = _parse_hhmm(slot_start)
-    t_end       = _parse_hhmm(slot_end)
-    cursor      = t_start + timedelta(minutes=SLOT_BUFFER_MINUTES)
+    exam_mins = int(round(exam_duration_h * 60))
+    t_start = _parse_hhmm(slot_start)
+    t_end = _parse_hhmm(slot_end)
+    cursor = t_start + timedelta(minutes=SLOT_BUFFER_MINUTES)
     windows: List[Tuple[str, str]] = []
 
     for i in range(n_sessions):
         exam_end = cursor + timedelta(minutes=exam_mins)
         if exam_end > t_end:
             raise ServiceError(
-                f"[TASK 6] Slot {slot_start}-{slot_end} cannot fit session {i+1} "
+                f"[TASK 6] Slot {slot_start}-{slot_end} cannot fit session {i + 1} "
                 f"of {n_sessions} (each {exam_mins} min) with {SLOT_BUFFER_MINUTES}-min "
                 f"buffer and {SESSION_GAP_MINUTES}-min gaps."
             )
@@ -107,6 +120,7 @@ def _split_slot_into_sessions(
 # PHASE 1 — Upload courses / labs / generate exam days
 # ─────────────────────────────────────────────────────────────────────────────
 
+
 def store_courses(file_path: str) -> List[Course]:
     """Parse and persist courses from an Excel file."""
     try:
@@ -118,10 +132,10 @@ def store_courses(file_path: str) -> List[Course]:
     for rec in records:
         existing = Course.query.filter_by(course_code=rec["course_code"]).first()
         if existing:
-            existing.course_name        = rec["course_name"]
+            existing.course_name = rec["course_name"]
             existing.number_of_students = rec["number_of_students"]
-            existing.exam_duration      = rec["exam_duration"]
-            existing.is_scheduled       = False
+            existing.exam_duration = rec["exam_duration"]
+            existing.is_scheduled = False
             created.append(existing)
         else:
             course = Course(**rec)
@@ -200,8 +214,8 @@ def generate_exam_days(time_limit_s: int = 60) -> Dict[str, Any]:
     [TASK 5] Small sessions merged or flagged.
     [TASK 6] 10-min buffer before first exam; 10-min gap between consecutive sessions.
     """
-    courses   = Course.query.all()
-    labs      = Lab.query.all()
+    courses = Course.query.all()
+    labs = Lab.query.all()
     timeslots = TimeSlot.query.all()
 
     if not courses:
@@ -226,16 +240,21 @@ def generate_exam_days(time_limit_s: int = 60) -> Dict[str, Any]:
         lab_ts_map.setdefault(avail.lab_id, []).append(avail.timeslot_id)
 
     l_inputs = [
-        LabInput(lab_id=lab.id, capacity=lab.capacity, available_ts=lab_ts_map.get(lab.id, []))
+        LabInput(
+            lab_id=lab.id,
+            capacity=lab.capacity,
+            available_ts=lab_ts_map.get(lab.id, []),
+        )
         for lab in labs
     ]
     t_inputs = [
-        TimeslotInput(ts_id=ts.id, duration_h=ts.duration_h)
-        for ts in timeslots
+        TimeslotInput(ts_id=ts.id, duration_h=ts.duration_h) for ts in timeslots
     ]
 
     try:
-        scheduler = MacroScheduler(c_inputs, l_inputs, t_inputs, time_limit_s=time_limit_s)
+        scheduler = MacroScheduler(
+            c_inputs, l_inputs, t_inputs, time_limit_s=time_limit_s
+        )
         plans = scheduler.solve()
     except MacroSchedulerError as e:
         raise ServiceError(f"Macro scheduling failed: {e}")
@@ -251,6 +270,7 @@ def generate_exam_days(time_limit_s: int = 60) -> Dict[str, Any]:
 
     # Group plans by (lab_id, timeslot_id) to sequence them
     from collections import defaultdict
+
     slot_groups: Dict[Tuple[int, int], List] = defaultdict(list)
     for plan in plans:
         slot_groups[(plan.lab_id, plan.timeslot_id)].append(plan)
@@ -276,7 +296,11 @@ def generate_exam_days(time_limit_s: int = 60) -> Dict[str, Any]:
         except ServiceError as e:
             logger.error(
                 "Cannot fit %d session(s) in slot %s-%s for lab %d: %s",
-                n, ts.start_time, ts.end_time, lab_id, e
+                n,
+                ts.start_time,
+                ts.end_time,
+                lab_id,
+                e,
             )
             raise
 
@@ -286,21 +310,23 @@ def generate_exam_days(time_limit_s: int = 60) -> Dict[str, Any]:
                 lab_id=plan.lab_id,
                 timeslot_id=plan.timeslot_id,
                 capacity_used=plan.student_count,
-                actual_start=actual_start,   # [TASK 2] real exam start
-                actual_end=actual_end,       # [TASK 2] real exam end
+                actual_start=actual_start,  # [TASK 2] real exam start
+                actual_end=actual_end,  # [TASK 2] real exam end
                 session_index=idx,
             )
             db.session.add(ses)
             sessions.append(ses)
 
             if plan.flagged:
-                flagged_sessions.append({
-                    "course_id":     plan.course_id,
-                    "lab_id":        plan.lab_id,
-                    "timeslot_id":   plan.timeslot_id,
-                    "student_count": plan.student_count,
-                    "reason":        f"Below minimum {MIN_STUDENTS_PER_SESSION} students.",
-                })
+                flagged_sessions.append(
+                    {
+                        "course_id": plan.course_id,
+                        "lab_id": plan.lab_id,
+                        "timeslot_id": plan.timeslot_id,
+                        "student_count": plan.student_count,
+                        "reason": f"Below minimum {MIN_STUDENTS_PER_SESSION} students.",
+                    }
+                )
 
     # Mark courses as scheduled
     for c in courses:
@@ -319,7 +345,8 @@ def generate_exam_days(time_limit_s: int = 60) -> Dict[str, Any]:
         "warning": (
             f"{len(flagged_sessions)} session(s) below minimum {MIN_STUDENTS_PER_SESSION} "
             f"students — manual review required."
-            if flagged_sessions else None
+            if flagged_sessions
+            else None
         ),
     }
 
@@ -327,6 +354,7 @@ def generate_exam_days(time_limit_s: int = 60) -> Dict[str, Any]:
 # ─────────────────────────────────────────────────────────────────────────────
 # PHASE 2 — Upload students for a course
 # ─────────────────────────────────────────────────────────────────────────────
+
 
 def upload_students(course_id: int, file_path: str) -> List[Student]:
     """Parse and persist students for a specific course."""
@@ -365,7 +393,7 @@ def upload_students(course_id: int, file_path: str) -> List[Student]:
         stu = Student.query.filter_by(student_id=rec["student_id"]).first()
         if stu:
             stu.student_name = rec["student_name"]
-            stu.section_id   = section.id
+            stu.section_id = section.id
         else:
             stu = Student(
                 student_id=rec["student_id"],
@@ -389,6 +417,7 @@ def upload_students(course_id: int, file_path: str) -> List[Student]:
 # PHASE 2 — Conflict detection helper (Task 7)
 # ─────────────────────────────────────────────────────────────────────────────
 
+
 def _detect_student_conflicts(course_id: int) -> List[Dict[str, Any]]:
     """
     [TASK 7] Check whether any student enrolled in this course is already
@@ -411,10 +440,7 @@ def _detect_student_conflicts(course_id: int) -> List[Dict[str, Any]]:
 
     # Get all students for this course
     students_db = (
-        Student.query
-        .join(Section)
-        .filter(Section.course_id == course_id)
-        .all()
+        Student.query.join(Section).filter(Section.course_id == course_id).all()
     )
     student_pk_set: Set[int] = {s.id for s in students_db}
 
@@ -430,26 +456,29 @@ def _detect_student_conflicts(course_id: int) -> List[Dict[str, Any]]:
     conflicts: List[Dict[str, Any]] = []
     for ss in existing_ss:
         existing_ses = ss.session
-        existing_ts  = existing_ses.time_slot
+        existing_ts = existing_ses.time_slot
         e_date = str(existing_ts.date)
         e_start = existing_ses.actual_start or existing_ts.start_time
-        e_end   = existing_ses.actual_end   or existing_ts.end_time
+        e_end = existing_ses.actual_end or existing_ts.end_time
 
-        for (n_date, n_start, n_end) in new_windows:
+        for n_date, n_start, n_end in new_windows:
             if e_date != n_date:
                 continue
             # Check overlap: two intervals [a,b] and [c,d] overlap iff a < d and c < b
-            if _parse_hhmm(e_start) < _parse_hhmm(n_end) and \
-               _parse_hhmm(n_start) < _parse_hhmm(e_end):
+            if _parse_hhmm(e_start) < _parse_hhmm(n_end) and _parse_hhmm(
+                n_start
+            ) < _parse_hhmm(e_end):
                 student = ss.student
-                conflicts.append({
-                    "student_id":     student.student_id,
-                    "student_name":   student.student_name,
-                    "conflict_date":  e_date,
-                    "existing_course_id": existing_ses.course_id,
-                    "existing_time":  f"{e_start}-{e_end}",
-                    "new_time":       f"{n_start}-{n_end}",
-                })
+                conflicts.append(
+                    {
+                        "student_id": student.student_id,
+                        "student_name": student.student_name,
+                        "conflict_date": e_date,
+                        "existing_course_id": existing_ses.course_id,
+                        "existing_time": f"{e_start}-{e_end}",
+                        "new_time": f"{n_start}-{n_end}",
+                    }
+                )
                 break  # one conflict report per student is enough
 
     return conflicts
@@ -458,6 +487,7 @@ def _detect_student_conflicts(course_id: int) -> List[Dict[str, Any]]:
 # ─────────────────────────────────────────────────────────────────────────────
 # PHASE 2 — Run micro scheduling for a course
 # ─────────────────────────────────────────────────────────────────────────────
+
 
 def run_micro_scheduling(
     course_id: int,
@@ -482,10 +512,7 @@ def run_micro_scheduling(
         )
 
     students_db = (
-        Student.query
-        .join(Section)
-        .filter(Section.course_id == course_id)
-        .all()
+        Student.query.join(Section).filter(Section.course_id == course_id).all()
     )
     if not students_db:
         raise ServiceError(
@@ -497,11 +524,17 @@ def run_micro_scheduling(
     if conflicts:
         logger.warning(
             "[TASK 7] %d conflict(s) detected for course %s:",
-            len(conflicts), course.course_code
+            len(conflicts),
+            course.course_code,
         )
         for c in conflicts:
-            logger.warning("  Student %s: existing %s vs new %s on %s",
-                           c["student_id"], c["existing_time"], c["new_time"], c["conflict_date"])
+            logger.warning(
+                "  Student %s: existing %s vs new %s on %s",
+                c["student_id"],
+                c["existing_time"],
+                c["new_time"],
+                c["conflict_date"],
+            )
 
     # Build algo inputs
     s_inputs = [
@@ -536,8 +569,11 @@ def run_micro_scheduling(
 
     try:
         micro = MicroScheduler(
-            s_inputs, ses_inputs, d_inputs,
-            randomize=randomize, time_limit_s=time_limit_s,
+            s_inputs,
+            ses_inputs,
+            d_inputs,
+            randomize=randomize,
+            time_limit_s=time_limit_s,
         )
         assignments = micro.solve()
     except MicroSchedulerError as e:
@@ -545,9 +581,9 @@ def run_micro_scheduling(
 
     # Clear previous micro assignments for this course
     session_ids = [ses.id for ses in sessions]
-    StudentSession.query.filter(
-        StudentSession.session_id.in_(session_ids)
-    ).delete(synchronize_session=False)
+    StudentSession.query.filter(StudentSession.session_id.in_(session_ids)).delete(
+        synchronize_session=False
+    )
     db.session.flush()
 
     # Persist
@@ -571,10 +607,12 @@ def run_micro_scheduling(
         raise ServiceError(f"Database error persisting micro assignments: {e}")
 
     logger.info(
-        "Micro-scheduled %d students for course %s.", len(ss_records), course.course_code
+        "Micro-scheduled %d students for course %s.",
+        len(ss_records),
+        course.course_code,
     )
     return {
-        "assigned":  len(ss_records),
+        "assigned": len(ss_records),
         "conflicts": conflicts,
     }
 
@@ -582,6 +620,7 @@ def run_micro_scheduling(
 # ─────────────────────────────────────────────────────────────────────────────
 # PHASE 2 — Full schedule (all courses)
 # ─────────────────────────────────────────────────────────────────────────────
+
 
 def generate_full_schedule(randomize: bool = False) -> Dict[str, Any]:
     """
@@ -597,9 +636,9 @@ def generate_full_schedule(randomize: bool = False) -> Dict[str, Any]:
         try:
             result = run_micro_scheduling(course.id, randomize=randomize)
             entry = {
-                "course_id":   course.id,
+                "course_id": course.id,
                 "course_code": course.course_code,
-                "assigned":    result["assigned"],
+                "assigned": result["assigned"],
             }
             if result["conflicts"]:
                 entry["conflicts"] = result["conflicts"]
@@ -607,11 +646,13 @@ def generate_full_schedule(randomize: bool = False) -> Dict[str, Any]:
             results["success"].append(entry)
         except ServiceError as e:
             logger.warning("Micro failed for course %s: %s", course.course_code, e)
-            results["failed"].append({
-                "course_id":   course.id,
-                "course_code": course.course_code,
-                "reason":      str(e),
-            })
+            results["failed"].append(
+                {
+                    "course_id": course.id,
+                    "course_code": course.course_code,
+                    "reason": str(e),
+                }
+            )
 
     return results
 
@@ -619,6 +660,7 @@ def generate_full_schedule(randomize: bool = False) -> Dict[str, Any]:
 # ─────────────────────────────────────────────────────────────────────────────
 # TASK 8 — Validation & Consistency Checks
 # ─────────────────────────────────────────────────────────────────────────────
+
 
 def validate_schedule() -> Dict[str, Any]:
     """
@@ -632,11 +674,11 @@ def validate_schedule() -> Dict[str, Any]:
     Returns a report dict with lists of violations.
     """
     report: Dict[str, Any] = {
-        "overlapping_lab_sessions":   [],
-        "capacity_violations":        [],
-        "device_duplicates":          [],
-        "lab_conflicts":              [],
-        "student_time_conflicts":     [],
+        "overlapping_lab_sessions": [],
+        "capacity_violations": [],
+        "device_duplicates": [],
+        "lab_conflicts": [],
+        "student_time_conflicts": [],
         "ok": True,
     }
 
@@ -646,13 +688,14 @@ def validate_schedule() -> Dict[str, Any]:
     # ── Check 1 & 4: overlapping sessions / lab conflicts ────────────────────
     # Group sessions by lab_id
     from collections import defaultdict
+
     by_lab: Dict[int, List[Session]] = defaultdict(list)
     for ses in sessions:
         by_lab[ses.lab_id].append(ses)
 
     for lab_id, lab_sessions in by_lab.items():
         for i, a in enumerate(lab_sessions):
-            for b in lab_sessions[i+1:]:
+            for b in lab_sessions[i + 1 :]:
                 ts_a = ts_map.get(a.timeslot_id)
                 ts_b = ts_map.get(b.timeslot_id)
                 if not ts_a or not ts_b:
@@ -661,21 +704,20 @@ def validate_schedule() -> Dict[str, Any]:
                     continue
                 # Use actual times if available, else fall back to slot times
                 a_start = a.actual_start or ts_a.start_time
-                a_end   = a.actual_end   or ts_a.end_time
+                a_end = a.actual_end or ts_a.end_time
                 b_start = b.actual_start or ts_b.start_time
-                b_end   = b.actual_end   or ts_b.end_time
+                b_end = b.actual_end or ts_b.end_time
 
-                if (
-                    _parse_hhmm(a_start) < _parse_hhmm(b_end)
-                    and _parse_hhmm(b_start) < _parse_hhmm(a_end)
-                ):
+                if _parse_hhmm(a_start) < _parse_hhmm(b_end) and _parse_hhmm(
+                    b_start
+                ) < _parse_hhmm(a_end):
                     entry = {
-                        "lab_id":    lab_id,
+                        "lab_id": lab_id,
                         "session_a": a.id,
                         "session_b": b.id,
-                        "date":      str(ts_a.date),
-                        "time_a":    f"{a_start}-{a_end}",
-                        "time_b":    f"{b_start}-{b_end}",
+                        "date": str(ts_a.date),
+                        "time_a": f"{a_start}-{a_end}",
+                        "time_b": f"{b_start}-{b_end}",
                     }
                     if a.course_id != b.course_id:
                         report["lab_conflicts"].append(entry)
@@ -689,12 +731,14 @@ def validate_schedule() -> Dict[str, Any]:
         count = StudentSession.query.filter_by(session_id=ses.id).count()
         lab = ses.lab
         if count > lab.capacity:
-            report["capacity_violations"].append({
-                "session_id": ses.id,
-                "lab_id":     ses.lab_id,
-                "capacity":   lab.capacity,
-                "assigned":   count,
-            })
+            report["capacity_violations"].append(
+                {
+                    "session_id": ses.id,
+                    "lab_id": ses.lab_id,
+                    "capacity": lab.capacity,
+                    "assigned": count,
+                }
+            )
             report["ok"] = False
 
     # ── Check 3: device duplicates ────────────────────────────────────────────
@@ -704,10 +748,12 @@ def validate_schedule() -> Dict[str, Any]:
         seen: Set[int] = set()
         for did in device_ids:
             if did in seen:
-                report["device_duplicates"].append({
-                    "session_id": ses.id,
-                    "device_id":  did,
-                })
+                report["device_duplicates"].append(
+                    {
+                        "session_id": ses.id,
+                        "device_id": did,
+                    }
+                )
                 report["ok"] = False
             seen.add(did)
 
@@ -719,35 +765,38 @@ def validate_schedule() -> Dict[str, Any]:
         if not ts:
             continue
         a_start = ses.actual_start or ts.start_time
-        a_end   = ses.actual_end   or ts.end_time
+        a_end = ses.actual_end or ts.end_time
         for ss in ses.student_sessions:
-            student_sessions_map[ss.student_id_fk].append({
-                "session_id": ses.id,
-                "course_id":  ses.course_id,
-                "date":       str(ts.date),
-                "start":      a_start,
-                "end":        a_end,
-            })
+            student_sessions_map[ss.student_id_fk].append(
+                {
+                    "session_id": ses.id,
+                    "course_id": ses.course_id,
+                    "date": str(ts.date),
+                    "start": a_start,
+                    "end": a_end,
+                }
+            )
 
     for student_pk, slist in student_sessions_map.items():
         for i, a in enumerate(slist):
-            for b in slist[i+1:]:
+            for b in slist[i + 1 :]:
                 if a["date"] != b["date"]:
                     continue
                 if a["course_id"] == b["course_id"]:
                     continue
-                if (
-                    _parse_hhmm(a["start"]) < _parse_hhmm(b["end"])
-                    and _parse_hhmm(b["start"]) < _parse_hhmm(a["end"])
-                ):
-                    report["student_time_conflicts"].append({
-                        "student_pk":  student_pk,
-                        "session_a":   a["session_id"],
-                        "session_b":   b["session_id"],
-                        "date":        a["date"],
-                        "time_a":      f"{a['start']}-{a['end']}",
-                        "time_b":      f"{b['start']}-{b['end']}",
-                    })
+                if _parse_hhmm(a["start"]) < _parse_hhmm(b["end"]) and _parse_hhmm(
+                    b["start"]
+                ) < _parse_hhmm(a["end"]):
+                    report["student_time_conflicts"].append(
+                        {
+                            "student_pk": student_pk,
+                            "session_a": a["session_id"],
+                            "session_b": b["session_id"],
+                            "date": a["date"],
+                            "time_a": f"{a['start']}-{a['end']}",
+                            "time_b": f"{b['start']}-{b['end']}",
+                        }
+                    )
                     report["ok"] = False
 
     total_issues = (
@@ -769,6 +818,7 @@ def validate_schedule() -> Dict[str, Any]:
 # ─────────────────────────────────────────────────────────────────────────────
 # Query helpers
 # ─────────────────────────────────────────────────────────────────────────────
+
 
 def get_full_schedule_data() -> List[Dict[str, Any]]:
     """
@@ -796,7 +846,7 @@ def get_full_schedule_data() -> List[Dict[str, Any]]:
     for ss in rows:
         stu = ss.student
         ses = ss.session
-        ts  = ses.time_slot
+        ts = ses.time_slot
         lab = ses.lab
         dev = ss.device
         sec = stu.section
@@ -804,22 +854,24 @@ def get_full_schedule_data() -> List[Dict[str, Any]]:
 
         # [TASK 2] Use actual_start / actual_end if available
         start_time = ses.actual_start or ts.start_time
-        end_time   = ses.actual_end   or ts.end_time
+        end_time = ses.actual_end or ts.end_time
 
-        result.append({
-            "student_name":   stu.student_name,
-            "student_id":     stu.student_id,
-            "course_code":    crs.course_code if crs else "",
-            "course_name":    crs.course_name if crs else "",
-            "section_number": sec.section_number if sec else "",
-            "lab_name":       lab.lab_name,
-            "lab_number":     lab.lab_number,
-            "device_number":  dev.device_number,
-            "date":           str(ts.date),
-            "day_name":       ts.day_name,
-            "start_time":     start_time,
-            "end_time":       end_time,
-            "slot_start":     ts.start_time,
-            "slot_end":       ts.end_time,
-        })
+        result.append(
+            {
+                "student_name": stu.student_name,
+                "student_id": stu.student_id,
+                "course_code": crs.course_code if crs else "",
+                "course_name": crs.course_name if crs else "",
+                "section_number": sec.section_number if sec else "",
+                "lab_name": lab.lab_name,
+                "lab_number": lab.lab_number,
+                "device_number": dev.device_number,
+                "date": str(ts.date),
+                "day_name": ts.day_name,
+                "start_time": start_time,
+                "end_time": end_time,
+                "slot_start": ts.start_time,
+                "slot_end": ts.end_time,
+            }
+        )
     return result

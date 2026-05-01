@@ -13,23 +13,23 @@ import logging
 from typing import Any, Dict, List
 
 import openpyxl
-from openpyxl.styles import (
-    Alignment, Border, Font, PatternFill, Side
-)
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
 logger = logging.getLogger(__name__)
 
 # ── Style helpers ─────────────────────────────────────────────────────────────
 
-_HEADER_FILL   = PatternFill("solid", fgColor="1F4E79")
-_ALT_FILL      = PatternFill("solid", fgColor="D6E4F0")
-_HEADER_FONT   = Font(bold=True, color="FFFFFF", size=11)
-_NORMAL_FONT   = Font(size=10)
-_CENTER        = Alignment(horizontal="center", vertical="center", wrap_text=True)
-_LEFT          = Alignment(horizontal="left",   vertical="center", wrap_text=True)
-_THIN_SIDE     = Side(style="thin")
-_THIN_BORDER   = Border(left=_THIN_SIDE, right=_THIN_SIDE, top=_THIN_SIDE, bottom=_THIN_SIDE)
+_HEADER_FILL = PatternFill("solid", fgColor="1F4E79")
+_ALT_FILL = PatternFill("solid", fgColor="D6E4F0")
+_HEADER_FONT = Font(bold=True, color="FFFFFF", size=11)
+_NORMAL_FONT = Font(size=10)
+_CENTER = Alignment(horizontal="center", vertical="center", wrap_text=True)
+_LEFT = Alignment(horizontal="left", vertical="center", wrap_text=True)
+_THIN_SIDE = Side(style="thin")
+_THIN_BORDER = Border(
+    left=_THIN_SIDE, right=_THIN_SIDE, top=_THIN_SIDE, bottom=_THIN_SIDE
+)
 
 _SUB_FILL = PatternFill("solid", fgColor="2E75B6")
 _SUB_FONT = Font(bold=True, color="FFFFFF", size=10)
@@ -38,8 +38,8 @@ _SUB_FONT = Font(bold=True, color="FFFFFF", size=10)
 def _write_header_row(ws, headers: List[str], row: int = 1):
     for col_idx, header in enumerate(headers, start=1):
         cell = ws.cell(row=row, column=col_idx, value=header)
-        cell.fill   = _HEADER_FILL
-        cell.font   = _HEADER_FONT
+        cell.fill = _HEADER_FILL
+        cell.font = _HEADER_FONT
         cell.alignment = _CENTER
         cell.border = _THIN_BORDER
     ws.row_dimensions[row].height = 22
@@ -49,9 +49,9 @@ def _write_data_row(ws, values: List[Any], row: int, shade: bool = False):
     fill = _ALT_FILL if shade else None
     for col_idx, val in enumerate(values, start=1):
         cell = ws.cell(row=row, column=col_idx, value=val)
-        cell.font      = _NORMAL_FONT
+        cell.font = _NORMAL_FONT
         cell.alignment = _CENTER if col_idx > 2 else _LEFT
-        cell.border    = _THIN_BORDER
+        cell.border = _THIN_BORDER
         if fill:
             cell.fill = fill
 
@@ -67,6 +67,7 @@ def _auto_width(ws):
 
 
 # ── Main export ───────────────────────────────────────────────────────────────
+
 
 def generate_excel(schedule_rows: List[Dict[str, Any]]) -> bytes:
     """
@@ -98,22 +99,41 @@ def _build_full_schedule_sheet(wb, rows: List[Dict]):
     ws.freeze_panes = "A2"
 
     headers = [
-        "Student Name", "Student ID", "Course Code", "Course Name",
-        "Section", "Lab Name", "Lab No.", "Device #",
-        "Date", "Day", "Start", "End",
+        "Student Name",
+        "Student ID",
+        "Course Code",
+        "Course Name",
+        "Section",
+        "Lab Name",
+        "Lab No.",
+        "Device #",
+        "Date",
+        "Day",
+        "Start",
+        "End",
     ]
     _write_header_row(ws, headers)
 
     for r_idx, row in enumerate(rows, start=2):
-        _write_data_row(ws, [
-            row["student_name"], row["student_id"],
-            row["course_code"],  row["course_name"],
-            row["section_number"],
-            row["lab_name"],     row["lab_number"],
-            row["device_number"],
-            row["date"],         row["day_name"],
-            row["start_time"],   row["end_time"],
-        ], r_idx, shade=(r_idx % 2 == 0))
+        _write_data_row(
+            ws,
+            [
+                row["student_name"],
+                row["student_id"],
+                row["course_code"],
+                row["course_name"],
+                row["section_number"],
+                row["lab_name"],
+                row["lab_number"],
+                row["device_number"],
+                row["date"],
+                row["day_name"],
+                row["start_time"],
+                row["end_time"],
+            ],
+            r_idx,
+            shade=(r_idx % 2 == 0),
+        )
 
     _auto_width(ws)
 
@@ -124,9 +144,17 @@ def _build_lab_supervisor_sheet(wb, rows: List[Dict]):
 
     # Group by (lab_number, date, start_time)
     from collections import defaultdict
+
     groups: Dict[tuple, List[Dict]] = defaultdict(list)
     for row in rows:
-        key = (row["lab_number"], row["lab_name"], row["date"], row["day_name"], row["start_time"], row["end_time"])
+        key = (
+            row["lab_number"],
+            row["lab_name"],
+            row["date"],
+            row["day_name"],
+            row["start_time"],
+            row["end_time"],
+        )
         groups[key].append(row)
 
     current_row = 1
@@ -135,28 +163,51 @@ def _build_lab_supervisor_sheet(wb, rows: List[Dict]):
         group = groups[key]
 
         # Section title
-        ws.cell(row=current_row, column=1,
-                value=f"Lab: {lab_name} ({lab_no})  |  {day} {date}  |  {start} – {end}")
+        ws.cell(
+            row=current_row,
+            column=1,
+            value=f"Lab: {lab_name} ({lab_no})  |  {day} {date}  |  {start} – {end}",
+        )
         title_cell = ws.cell(row=current_row, column=1)
         title_cell.fill = _SUB_FILL
         title_cell.font = _SUB_FONT
         title_cell.alignment = _LEFT
         ws.merge_cells(
-            start_row=current_row, start_column=1,
-            end_row=current_row, end_column=7
+            start_row=current_row, start_column=1, end_row=current_row, end_column=7
         )
         ws.row_dimensions[current_row].height = 20
         current_row += 1
 
-        _write_header_row(ws, ["Device #", "Student ID", "Student Name", "Course", "Section", "Start", "End"], current_row)
+        _write_header_row(
+            ws,
+            [
+                "Device #",
+                "Student ID",
+                "Student Name",
+                "Course",
+                "Section",
+                "Start",
+                "End",
+            ],
+            current_row,
+        )
         current_row += 1
 
         for r_idx, row in enumerate(sorted(group, key=lambda x: x["device_number"])):
-            _write_data_row(ws, [
-                row["device_number"], row["student_id"], row["student_name"],
-                row["course_code"],   row["section_number"],
-                row["start_time"],    row["end_time"],
-            ], current_row, shade=(r_idx % 2 == 0))
+            _write_data_row(
+                ws,
+                [
+                    row["device_number"],
+                    row["student_id"],
+                    row["student_name"],
+                    row["course_code"],
+                    row["section_number"],
+                    row["start_time"],
+                    row["end_time"],
+                ],
+                current_row,
+                shade=(r_idx % 2 == 0),
+            )
             current_row += 1
 
         current_row += 1  # blank separator
@@ -169,6 +220,7 @@ def _build_course_coordinator_sheet(wb, rows: List[Dict]):
     ws.freeze_panes = "A3"
 
     from collections import defaultdict
+
     groups: Dict[str, List[Dict]] = defaultdict(list)
     for row in rows:
         groups[row["course_code"]].append(row)
@@ -178,29 +230,53 @@ def _build_course_coordinator_sheet(wb, rows: List[Dict]):
         group = groups[course_code]
         course_name = group[0]["course_name"]
 
-        ws.cell(row=current_row, column=1,
-                value=f"Course: {course_name} ({course_code})  —  {len(group)} students")
+        ws.cell(
+            row=current_row,
+            column=1,
+            value=f"Course: {course_name} ({course_code})  —  {len(group)} students",
+        )
         title_cell = ws.cell(row=current_row, column=1)
         title_cell.fill = _SUB_FILL
         title_cell.font = _SUB_FONT
         title_cell.alignment = _LEFT
         ws.merge_cells(
-            start_row=current_row, start_column=1,
-            end_row=current_row, end_column=8
+            start_row=current_row, start_column=1, end_row=current_row, end_column=8
         )
         ws.row_dimensions[current_row].height = 20
         current_row += 1
 
-        _write_header_row(ws, ["Student ID", "Student Name", "Section", "Lab", "Device #", "Date", "Start", "End"], current_row)
+        _write_header_row(
+            ws,
+            [
+                "Student ID",
+                "Student Name",
+                "Section",
+                "Lab",
+                "Device #",
+                "Date",
+                "Start",
+                "End",
+            ],
+            current_row,
+        )
         current_row += 1
 
         for r_idx, row in enumerate(sorted(group, key=lambda x: x["student_id"])):
-            _write_data_row(ws, [
-                row["student_id"],     row["student_name"],
-                row["section_number"], row["lab_name"],
-                row["device_number"],  row["date"],
-                row["start_time"],     row["end_time"],
-            ], current_row, shade=(r_idx % 2 == 0))
+            _write_data_row(
+                ws,
+                [
+                    row["student_id"],
+                    row["student_name"],
+                    row["section_number"],
+                    row["lab_name"],
+                    row["device_number"],
+                    row["date"],
+                    row["start_time"],
+                    row["end_time"],
+                ],
+                current_row,
+                shade=(r_idx % 2 == 0),
+            )
             current_row += 1
 
         current_row += 1  # blank separator

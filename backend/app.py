@@ -16,8 +16,7 @@ from routes.export_routes import export_bp
 from routes.health_routes import health_bp
 
 logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(name)s - %(message)s"
+    level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s - %(message)s"
 )
 logger = logging.getLogger(__name__)
 
@@ -36,10 +35,10 @@ def create_app(config_name: str = None) -> Flask:
     CORS(app, resources={r"/api/*": {"origins": "*"}})
 
     # ── Blueprints ──────────────────────────────────────────────────────────
-    app.register_blueprint(health_bp,   url_prefix="/api")
-    app.register_blueprint(upload_bp,   url_prefix="/api")
+    app.register_blueprint(health_bp, url_prefix="/api")
+    app.register_blueprint(upload_bp, url_prefix="/api")
     app.register_blueprint(schedule_bp, url_prefix="/api")
-    app.register_blueprint(export_bp,   url_prefix="/api")
+    app.register_blueprint(export_bp, url_prefix="/api")
 
     # ── DB init ─────────────────────────────────────────────────────────────
     with app.app_context():

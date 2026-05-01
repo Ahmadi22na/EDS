@@ -30,8 +30,7 @@ class BaseConfig:
 class DevelopmentConfig(BaseConfig):
     DEBUG = True
     SQLALCHEMY_DATABASE_URI = os.getenv(
-        "DATABASE_URL",
-        f"sqlite:///{os.path.join(BASE_DIR, 'eds_dev.db')}"
+        "DATABASE_URL", f"sqlite:///{os.path.join(BASE_DIR, 'eds_dev.db')}"
     )
 
 
