@@ -3,17 +3,17 @@ Smart Exam Distribution System (EDS)
 Main Flask Application Entry Point
 """
 
-import os
 import logging
+import os
+
+from extensions import db
 from flask import Flask
 from flask_cors import CORS
 from flask_migrate import Migrate
-
-from extensions import db
-from routes.upload_routes import upload_bp
-from routes.schedule_routes import schedule_bp
 from routes.export_routes import export_bp
 from routes.health_routes import health_bp
+from routes.schedule_routes import schedule_bp
+from routes.upload_routes import upload_bp
 
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s - %(message)s"
@@ -28,6 +28,10 @@ def create_app(config_name: str = None) -> Flask:
     # ── Config ──────────────────────────────────────────────────────────────
     config_name = config_name or os.getenv("FLASK_ENV", "development")
     app.config.from_object(f"config.{config_name.capitalize()}Config")
+
+    # ── Create I/O Folder ───────────────────────────────────────────────────
+    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+    os.makedirs(app.config["OUTPUT_FOLDER"], exist_ok=True)
 
     # ── Extensions ──────────────────────────────────────────────────────────
     db.init_app(app)
