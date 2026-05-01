@@ -2,6 +2,7 @@
 models/device.py
 Individual workstation inside a lab.
 """
+
 from __future__ import annotations
 from typing import TYPE_CHECKING, List
 
@@ -14,13 +15,14 @@ if TYPE_CHECKING:
 
 class Device(db.Model):
     """Individual workstation inside a lab."""
+
     __tablename__ = "devices"
     __allow_unmapped__ = True
 
-    id            = db.Column(db.Integer, primary_key=True)
-    lab_id        = db.Column(db.Integer, db.ForeignKey("labs.id"), nullable=False)
-    device_number = db.Column(db.Integer, nullable=False)   # seat number within lab
-    is_active     = db.Column(db.Boolean, default=True)
+    id = db.Column(db.Integer, primary_key=True)
+    lab_id = db.Column(db.Integer, db.ForeignKey("labs.id"), nullable=False)
+    device_number = db.Column(db.Integer, nullable=False)  # seat number within lab
+    is_active = db.Column(db.Boolean, default=True)
 
     lab = db.relationship("Lab", back_populates="devices")
     student_sessions: List["StudentSession"] = db.relationship(
@@ -36,8 +38,8 @@ class Device(db.Model):
 
     def to_dict(self):
         return {
-            "id":            self.id,
-            "lab_id":        self.lab_id,
+            "id": self.id,
+            "lab_id": self.lab_id,
             "device_number": self.device_number,
-            "is_active":     self.is_active,
+            "is_active": self.is_active,
         }

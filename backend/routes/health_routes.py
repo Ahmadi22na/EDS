@@ -24,8 +24,10 @@ def health():
 
 @health_bp.route("/", methods=["GET"])
 def root():
-    return jsonify({
-        "service": "Smart Exam Distribution System (EDS)",
-        "version": "1.0.0",
-        "docs":    "/api/health",
-    }), 200
+    return jsonify(
+        {
+            "service": "Smart Exam Distribution System (EDS)",
+            "version": "1.0.0",
+            "docs": "/api/health",
+        }
+    ), 200

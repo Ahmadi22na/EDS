@@ -11,9 +11,7 @@ from pathlib import Path
 
 from flask import Blueprint, current_app, jsonify, request
 
-from services import (
-    store_courses, store_labs, upload_students, ServiceError
-)
+from services import store_courses, store_labs, upload_students, ServiceError
 
 logger = logging.getLogger(__name__)
 upload_bp = Blueprint("upload", __name__)
@@ -23,7 +21,7 @@ def _allowed_file(filename: str) -> bool:
     return (
         "." in filename
         and filename.rsplit(".", 1)[1].lower()
-           in current_app.config["ALLOWED_EXTENSIONS"]
+        in current_app.config["ALLOWED_EXTENSIONS"]
     )
 
 
@@ -38,6 +36,7 @@ def _save_upload(file) -> str:
 
 
 # ── POST /api/upload-courses ──────────────────────────────────────────────────
+
 
 @upload_bp.route("/upload-courses", methods=["POST"])
 def upload_courses():
@@ -60,13 +59,16 @@ def upload_courses():
     finally:
         os.unlink(path)
 
-    return jsonify({
-        "message": f"{len(courses)} courses stored successfully.",
-        "courses": [c.to_dict() for c in courses],
-    }), 201
+    return jsonify(
+        {
+            "message": f"{len(courses)} courses stored successfully.",
+            "courses": [c.to_dict() for c in courses],
+        }
+    ), 201
 
 
 # ── POST /api/upload-labs ─────────────────────────────────────────────────────
+
 
 @upload_bp.route("/upload-labs", methods=["POST"])
 def upload_labs():
@@ -89,13 +91,16 @@ def upload_labs():
     finally:
         os.unlink(path)
 
-    return jsonify({
-        "message": f"{len(labs)} labs stored successfully.",
-        "labs": [l.to_dict() for l in labs],
-    }), 201
+    return jsonify(
+        {
+            "message": f"{len(labs)} labs stored successfully.",
+            "labs": [l.to_dict() for l in labs],
+        }
+    ), 201
 
 
 # ── POST /api/upload-students/<course_id> ─────────────────────────────────────
+
 
 @upload_bp.route("/upload-students/<int:course_id>", methods=["POST"])
 def upload_students_route(course_id: int):
@@ -118,7 +123,9 @@ def upload_students_route(course_id: int):
     finally:
         os.unlink(path)
 
-    return jsonify({
-        "message": f"{len(students)} students stored for course {course_id}.",
-        "count": len(students),
-    }), 201
+    return jsonify(
+        {
+            "message": f"{len(students)} students stored for course {course_id}.",
+            "count": len(students),
+        }
+    ), 201

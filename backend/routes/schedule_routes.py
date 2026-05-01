@@ -9,8 +9,10 @@ from flask import Blueprint, current_app, jsonify, request
 
 from models import Course, Session, TimeSlot, Lab, Student
 from services import (
-    generate_exam_days, run_micro_scheduling,
-    generate_full_schedule, get_full_schedule_data,
+    generate_exam_days,
+    run_micro_scheduling,
+    generate_full_schedule,
+    get_full_schedule_data,
     validate_schedule,
     ServiceError,
 )
@@ -21,14 +23,17 @@ schedule_bp = Blueprint("schedule", __name__)
 
 # ── POST /api/generate-days ───────────────────────────────────────────────────
 
+
 @schedule_bp.route("/generate-days", methods=["POST"])
 def generate_days():
     """
     Trigger Phase 1 macro scheduling.
     Optional JSON body: { "time_limit_s": 60 }
     """
-    body       = request.get_json(silent=True) or {}
-    time_limit = int(body.get("time_limit_s", current_app.config["SOLVER_TIME_LIMIT_MACRO"]))
+    body = request.get_json(silent=True) or {}
+    time_limit = int(
+        body.get("time_limit_s", current_app.config["SOLVER_TIME_LIMIT_MACRO"])
+    )
 
     try:
         result = generate_exam_days(time_limit_s=time_limit)
@@ -39,35 +44,40 @@ def generate_days():
     sessions = Session.query.all()
     sessions_out = []
     for ses in sessions:
-        ts  = ses.time_slot
+        ts = ses.time_slot
         crs = ses.course
         lab = ses.lab
-        sessions_out.append({
-            "session_id":        ses.id,
-            "course_code":       crs.course_code,
-            "course_name":       crs.course_name,
-            "lab_name":          lab.lab_name,
-            "lab_number":        lab.lab_number,
-            "date":              str(ts.date),
-            "day_name":          ts.day_name,
-            "slot_start":        ts.start_time,
-            "slot_end":          ts.end_time,
-            "actual_start":      ses.actual_start,   # [TASK 2] real exam start
-            "actual_end":        ses.actual_end,     # [TASK 2] real exam end
-            "students_assigned": ses.capacity_used,
-            "flagged":           ses.capacity_used < 15,
-        })
+        sessions_out.append(
+            {
+                "session_id": ses.id,
+                "course_code": crs.course_code,
+                "course_name": crs.course_name,
+                "lab_name": lab.lab_name,
+                "lab_number": lab.lab_number,
+                "date": str(ts.date),
+                "day_name": ts.day_name,
+                "slot_start": ts.start_time,
+                "slot_end": ts.end_time,
+                "actual_start": ses.actual_start,  # [TASK 2] real exam start
+                "actual_end": ses.actual_end,  # [TASK 2] real exam end
+                "students_assigned": ses.capacity_used,
+                "flagged": ses.capacity_used < 15,
+            }
+        )
 
-    return jsonify({
-        "message":          f"Macro scheduling complete. {result['sessions_created']} sessions created.",
-        "sessions_created": result["sessions_created"],
-        "flagged_sessions": result["flagged_sessions"],
-        "warning":          result.get("warning"),
-        "sessions":         sessions_out,
-    }), 200
+    return jsonify(
+        {
+            "message": f"Macro scheduling complete. {result['sessions_created']} sessions created.",
+            "sessions_created": result["sessions_created"],
+            "flagged_sessions": result["flagged_sessions"],
+            "warning": result.get("warning"),
+            "sessions": sessions_out,
+        }
+    ), 200
 
 
 # ── POST /api/schedule/micro/<course_id> ─────────────────────────────────────
+
 
 @schedule_bp.route("/schedule/micro/<int:course_id>", methods=["POST"])
 def micro_schedule_course(course_id: int):
@@ -75,21 +85,25 @@ def micro_schedule_course(course_id: int):
     Run micro scheduling for one course.
     Optional JSON body: { "randomize": false, "time_limit_s": 30 }
     """
-    body       = request.get_json(silent=True) or {}
-    randomize  = bool(body.get("randomize", False))
-    time_limit = int(body.get("time_limit_s", current_app.config["SOLVER_TIME_LIMIT_MICRO"]))
+    body = request.get_json(silent=True) or {}
+    randomize = bool(body.get("randomize", False))
+    time_limit = int(
+        body.get("time_limit_s", current_app.config["SOLVER_TIME_LIMIT_MICRO"])
+    )
 
     try:
-        result = run_micro_scheduling(course_id, randomize=randomize, time_limit_s=time_limit)
+        result = run_micro_scheduling(
+            course_id, randomize=randomize, time_limit_s=time_limit
+        )
     except ServiceError as e:
         return jsonify({"error": str(e)}), 422
 
     response = {
-        "message":        f"Micro scheduling complete for course {course_id}.",
+        "message": f"Micro scheduling complete for course {course_id}.",
         "assigned_count": result["assigned"],
     }
     if result.get("conflicts"):
-        response["conflicts"]        = result["conflicts"]
+        response["conflicts"] = result["conflicts"]
         response["conflict_warning"] = (
             f"{len(result['conflicts'])} student(s) have overlapping exam schedules. "
             f"Manual review required."
@@ -99,13 +113,14 @@ def micro_schedule_course(course_id: int):
 
 # ── POST /api/schedule/full ───────────────────────────────────────────────────
 
+
 @schedule_bp.route("/schedule/full", methods=["POST"])
 def full_schedule():
     """
     Run micro scheduling for ALL scheduled courses.
     Optional JSON body: { "randomize": false }
     """
-    body      = request.get_json(silent=True) or {}
+    body = request.get_json(silent=True) or {}
     randomize = bool(body.get("randomize", False))
 
     try:
@@ -113,13 +128,16 @@ def full_schedule():
     except ServiceError as e:
         return jsonify({"error": str(e)}), 422
 
-    return jsonify({
-        "message": "Full schedule generation complete.",
-        "result":  result,
-    }), 200
+    return jsonify(
+        {
+            "message": "Full schedule generation complete.",
+            "result": result,
+        }
+    ), 200
 
 
 # ── GET /api/schedule/validate ────────────────────────────────────────────────
+
 
 @schedule_bp.route("/schedule/validate", methods=["GET"])
 def validate():
@@ -134,6 +152,7 @@ def validate():
 
 # ── GET /api/schedule ─────────────────────────────────────────────────────────
 
+
 @schedule_bp.route("/schedule", methods=["GET"])
 def get_schedule():
     """
@@ -146,7 +165,7 @@ def get_schedule():
     rows = get_full_schedule_data()
 
     course_code = request.args.get("course_code")
-    lab_number  = request.args.get("lab_number")
+    lab_number = request.args.get("lab_number")
     date_filter = request.args.get("date")
 
     if course_code:
@@ -156,13 +175,16 @@ def get_schedule():
     if date_filter:
         rows = [r for r in rows if r["date"] == date_filter]
 
-    return jsonify({
-        "count":    len(rows),
-        "schedule": rows,
-    }), 200
+    return jsonify(
+        {
+            "count": len(rows),
+            "schedule": rows,
+        }
+    ), 200
 
 
 # ── GET /api/courses ──────────────────────────────────────────────────────────
+
 
 @schedule_bp.route("/courses", methods=["GET"])
 def list_courses():
@@ -172,43 +194,52 @@ def list_courses():
 
 # ── GET /api/sessions ─────────────────────────────────────────────────────────
 
+
 @schedule_bp.route("/sessions", methods=["GET"])
 def list_sessions():
     sessions = Session.query.all()
     result = []
     for ses in sessions:
-        ts  = ses.time_slot
+        ts = ses.time_slot
         crs = ses.course
         lab = ses.lab
-        result.append({
-            "session_id":         ses.id,
-            "course_code":        crs.course_code,
-            "course_name":        crs.course_name,
-            "lab_name":           lab.lab_name,
-            "lab_number":         lab.lab_number,
-            "date":               str(ts.date),
-            "day_name":           ts.day_name,
-            "slot_start":         ts.start_time,
-            "slot_end":           ts.end_time,
-            "actual_start":       ses.actual_start,
-            "actual_end":         ses.actual_end,
-            "capacity_used":      ses.capacity_used,
-            "is_micro_scheduled": ses.is_micro_scheduled,
-            "session_index":      ses.session_index,
-        })
+        result.append(
+            {
+                "session_id": ses.id,
+                "course_code": crs.course_code,
+                "course_name": crs.course_name,
+                "lab_name": lab.lab_name,
+                "lab_number": lab.lab_number,
+                "date": str(ts.date),
+                "day_name": ts.day_name,
+                "slot_start": ts.start_time,
+                "slot_end": ts.end_time,
+                "actual_start": ses.actual_start,
+                "actual_end": ses.actual_end,
+                "capacity_used": ses.capacity_used,
+                "is_micro_scheduled": ses.is_micro_scheduled,
+                "session_index": ses.session_index,
+            }
+        )
     return jsonify(result), 200
 
 
 # ── GET /api/stats ────────────────────────────────────────────────────────────
 
+
 @schedule_bp.route("/stats", methods=["GET"])
 def stats():
     from models import StudentSession
-    return jsonify({
-        "total_courses":       Course.query.count(),
-        "scheduled_courses":   Course.query.filter_by(is_scheduled=True).count(),
-        "total_sessions":      Session.query.count(),
-        "micro_done_sessions": Session.query.filter_by(is_micro_scheduled=True).count(),
-        "total_students":      Student.query.count(),
-        "total_assignments":   StudentSession.query.count(),
-    }), 200
+
+    return jsonify(
+        {
+            "total_courses": Course.query.count(),
+            "scheduled_courses": Course.query.filter_by(is_scheduled=True).count(),
+            "total_sessions": Session.query.count(),
+            "micro_done_sessions": Session.query.filter_by(
+                is_micro_scheduled=True
+            ).count(),
+            "total_students": Student.query.count(),
+            "total_assignments": StudentSession.query.count(),
+        }
+    ), 200

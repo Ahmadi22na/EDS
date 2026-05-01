@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 # ─── Expected column sets ────────────────────────────────────────────────────
 
 COURSES_REQUIRED = {"course_name", "course_code", "number_of_students", "exam_duration"}
-LABS_REQUIRED    = {"lab_name", "lab_number", "capacity", "available_time_slots"}
+LABS_REQUIRED = {"lab_name", "lab_number", "capacity", "available_time_slots"}
 STUDENTS_REQUIRED = {"student_name", "student_id", "course_code", "section_number"}
 
 
@@ -29,10 +29,7 @@ class ParseError(Exception):
 def _normalize_columns(df: pd.DataFrame) -> pd.DataFrame:
     """Lower-case, strip, replace spaces/dashes with underscores."""
     df.columns = (
-        df.columns
-        .str.strip()
-        .str.lower()
-        .str.replace(r"[\s\-]+", "_", regex=True)
+        df.columns.str.strip().str.lower().str.replace(r"[\s\-]+", "_", regex=True)
     )
     return df
 
@@ -46,6 +43,7 @@ def _check_required(df: pd.DataFrame, required: set, file_type: str):
 
 
 # ─── Courses ─────────────────────────────────────────────────────────────────
+
 
 def parse_courses_file(path: str | Path) -> List[Dict[str, Any]]:
     """
@@ -70,7 +68,7 @@ def parse_courses_file(path: str | Path) -> List[Dict[str, Any]]:
         lineno = idx + 2  # 1-based + header row
         try:
             n_students = int(float(row["number_of_students"]))
-            duration   = float(row["exam_duration"]) / 60 # convert minutes to hours
+            duration = float(row["exam_duration"]) / 60  # convert minutes to hours
         except (ValueError, TypeError) as e:
             raise ParseError(
                 f"Row {lineno}: number_of_students / exam_duration must be numeric. {e}"
@@ -81,12 +79,14 @@ def parse_courses_file(path: str | Path) -> List[Dict[str, Any]]:
         if duration <= 0:
             raise ParseError(f"Row {lineno}: exam_duration must be > 0.")
 
-        records.append({
-            "course_name":        str(row["course_name"]).strip(),
-            "course_code":        str(row["course_code"]).strip().upper(),
-            "number_of_students": n_students,
-            "exam_duration":      duration,
-        })
+        records.append(
+            {
+                "course_name": str(row["course_name"]).strip(),
+                "course_code": str(row["course_code"]).strip().upper(),
+                "number_of_students": n_students,
+                "exam_duration": duration,
+            }
+        )
 
     logger.info("Parsed %d courses from %s", len(records), path)
     return records
@@ -103,7 +103,9 @@ def _parse_date(raw: str) -> date:
             return datetime.strptime(raw.strip(), fmt).date()
         except ValueError:
             continue
-    raise ParseError(f"Cannot parse date '{raw}'. Expected formats: YYYY-MM-DD, DD/MM/YYYY, MM/DD/YYYY.")
+    raise ParseError(
+        f"Cannot parse date '{raw}'. Expected formats: YYYY-MM-DD, DD/MM/YYYY, MM/DD/YYYY."
+    )
 
 
 def _parse_time_slots(raw: str) -> List[Dict[str, Any]]:
@@ -128,26 +130,28 @@ def _parse_time_slots(raw: str) -> List[Dict[str, Any]]:
             )
         d = _parse_date(parts[0])
         start = parts[1]
-        end   = parts[2]
+        end = parts[2]
 
         # Compute duration
         fmt = "%H:%M"
         try:
             t_start = datetime.strptime(start, fmt)
-            t_end   = datetime.strptime(end,   fmt)
+            t_end = datetime.strptime(end, fmt)
         except ValueError as e:
             raise ParseError(f"Invalid time in slot '{entry}': {e}")
         duration_h = (t_end - t_start).seconds / 3600
         if duration_h <= 0:
             raise ParseError(f"Slot '{entry}': end_time must be after start_time.")
 
-        slots.append({
-            "date":       d,
-            "day_name":   d.strftime("%A"),
-            "start_time": start,
-            "end_time":   end,
-            "duration_h": duration_h,
-        })
+        slots.append(
+            {
+                "date": d,
+                "day_name": d.strftime("%A"),
+                "start_time": start,
+                "end_time": end,
+                "duration_h": duration_h,
+            }
+        )
     return slots
 
 
@@ -183,18 +187,21 @@ def parse_labs_file(path: str | Path) -> List[Dict[str, Any]]:
         if not time_slots:
             raise ParseError(f"Row {lineno}: available_time_slots is empty or invalid.")
 
-        records.append({
-            "lab_name":    str(row["lab_name"]).strip(),
-            "lab_number":  str(row["lab_number"]).strip(),
-            "capacity":    capacity,
-            "time_slots":  time_slots,
-        })
+        records.append(
+            {
+                "lab_name": str(row["lab_name"]).strip(),
+                "lab_number": str(row["lab_number"]).strip(),
+                "capacity": capacity,
+                "time_slots": time_slots,
+            }
+        )
 
     logger.info("Parsed %d labs from %s", len(records), path)
     return records
 
 
 # ─── Students ────────────────────────────────────────────────────────────────
+
 
 def parse_students_file(path: str | Path) -> List[Dict[str, Any]]:
     """
@@ -224,12 +231,14 @@ def parse_students_file(path: str | Path) -> List[Dict[str, Any]]:
             continue
         seen_ids.add(sid)
 
-        records.append({
-            "student_name":   str(row["student_name"]).strip(),
-            "student_id":     sid,
-            "course_code":    str(row["course_code"]).strip().upper(),
-            "section_number": str(row["section_number"]).strip(),
-        })
+        records.append(
+            {
+                "student_name": str(row["student_name"]).strip(),
+                "student_id": sid,
+                "course_code": str(row["course_code"]).strip().upper(),
+                "section_number": str(row["section_number"]).strip(),
+            }
+        )
 
     logger.info("Parsed %d students from %s", len(records), path)
     return records
