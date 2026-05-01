@@ -1,64 +1,39 @@
-from core.database import db
+"""
+models/student.py
+Enrolled student.
+"""
+from __future__ import annotations
+from typing import TYPE_CHECKING, List
+
+from extensions import db
+
+if TYPE_CHECKING:
+    from .section import Section
+    from .student_session import StudentSession
 
 
 class Student(db.Model):
+    """Enrolled student."""
     __tablename__ = "students"
+    __allow_unmapped__ = True
 
-    student_id = db.Column(db.Integer, primary_key=True)
-    student_name = db.Column(db.String(100), nullable=False)
+    id           = db.Column(db.Integer, primary_key=True)
+    student_id   = db.Column(db.String(64), nullable=False, unique=True)
+    student_name = db.Column(db.String(256), nullable=False)
+    section_id   = db.Column(db.Integer, db.ForeignKey("sections.id"), nullable=True)
 
-    section_id = db.Column(
-        db.Integer, db.ForeignKey("sections.section_id"), nullable=False
-    )
-
-    # Relationships
-    section = db.relationship(
-        "Section",
-        back_populates="students"
-    )
-
-    student_sessions = db.relationship(
-        "StudentSession",
-        back_populates="student",
-        cascade="all, delete-orphan"
+    section: "Section" = db.relationship("Section", back_populates="students")
+    student_sessions: List["StudentSession"] = db.relationship(
+        "StudentSession", back_populates="student"
     )
 
     def __repr__(self):
-        return f"<Student {self.student_name}>"
+        return f"<Student {self.student_id}>"
 
-
-class StudentSession(db.Model):
-    __tablename__ = "student_sessions"
-
-    id = db.Column(db.Integer, primary_key=True)
-
-    student_id = db.Column(
-        db.Integer, db.ForeignKey("students.student_id"), nullable=False
-    )
-
-    session_id = db.Column(
-        db.Integer, db.ForeignKey("sessions.session_id"), nullable=False
-    )
-
-    device_id = db.Column(
-        db.Integer, db.ForeignKey("devices.device_id"), nullable=True
-    )
-
-    # Relationships
-    student = db.relationship(
-        "Student",
-        back_populates="student_sessions"
-    )
-
-    session = db.relationship(
-        "Session",
-        back_populates="student_sessions"
-    )
-
-    device = db.relationship(
-        "Device",
-        back_populates="student_sessions"
-    )
-
-    def __repr__(self):
-        return f"<StudentSession student={self.student_id} session={self.session_id}>"
+    def to_dict(self):
+        return {
+            "id":           self.id,
+            "student_id":   self.student_id,
+            "student_name": self.student_name,
+            "section_id":   self.section_id,
+        }
