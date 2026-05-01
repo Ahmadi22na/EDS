@@ -4,8 +4,8 @@ routes/health_routes.py
 Health and readiness endpoints.
 """
 
-from flask import Blueprint, jsonify
 from extensions import db
+from flask import Blueprint, jsonify
 
 health_bp = Blueprint("health", __name__)
 
@@ -26,7 +26,7 @@ def health():
 def root():
     return jsonify(
         {
-            "service": "Smart Exam Distribution System (EDS)",
+            "service": "Exam Distribution System (EDS)",
             "version": "1.0.0",
             "docs": "/api/health",
         }
