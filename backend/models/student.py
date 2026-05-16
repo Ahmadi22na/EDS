@@ -1,39 +1,41 @@
-from core.database import db
+"""
+models/student.py
+Enrolled student.
+"""
+
+from __future__ import annotations
+from typing import TYPE_CHECKING, List
+
+from extensions import db
+
+if TYPE_CHECKING:
+    from .section import Section
+    from .student_session import StudentSession
 
 
 class Student(db.Model):
+    """Enrolled student."""
+
     __tablename__ = "students"
-
-    student_id = db.Column(db.Integer, primary_key=True)
-    student_name = db.Column(db.String(100), unique=True, nullable=False)
-    section_id = db.Column(
-        db.Integer, db.ForeignKey("sections.section_id"), nullable=False
-    )
-
-    # Relationships
-    section = db.relationship("Section", backref="students", lazy=True)
-    student_sessions = db.relationship("StudentSession", backref="student", lazy=True)
-
-    def __repr__(self):
-        return f"<Student {self.student_name}>"
-
-
-class StudentSession(db.Model):
-    __tablename__ = "student_sessions"
+    __allow_unmapped__ = True
 
     id = db.Column(db.Integer, primary_key=True)
-    student_id = db.Column(
-        db.Integer, db.ForeignKey("students.student_id"), nullable=False
-    )
-    session_id = db.Column(
-        db.Integer, db.ForeignKey("sessions.session_id"), nullable=False
-    )
-    device_id = db.Column(db.Integer, db.ForeignKey("devices.device_id"), nullable=True)
+    student_id = db.Column(db.String(64), nullable=False, unique=True)
+    student_name = db.Column(db.String(256), nullable=False)
+    section_id = db.Column(db.Integer, db.ForeignKey("sections.id"), nullable=True)
 
-    # Relationships
-    student = db.relationship("Student", backref="student_sessions", lazy=True)
-    session = db.relationship("Session", backref="student_sessions", lazy=True)
-    device = db.relationship("Device", backref="student_sessions", lazy=True)
+    section: "Section" = db.relationship("Section", back_populates="students")
+    student_sessions: List["StudentSession"] = db.relationship(
+        "StudentSession", back_populates="student"
+    )
 
     def __repr__(self):
-        return f"<StudentSession Student {self.student.student_name} in Session {self.session.session_id}>"
+        return f"<Student {self.student_id}>"
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "student_id": self.student_id,
+            "student_name": self.student_name,
+            "section_id": self.section_id,
+        }

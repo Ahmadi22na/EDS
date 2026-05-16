@@ -1,35 +1,45 @@
-from core.database import db
+"""
+models/lab.py
+Physical computer lab.
+"""
+
+from __future__ import annotations
+from typing import TYPE_CHECKING, List
+
+from extensions import db
+
+if TYPE_CHECKING:
+    from .lab_availability import LabAvailability
+    from .device import Device
+    from .session import Session
 
 
 class Lab(db.Model):
-    __tablename__ = "labs"
+    """Physical computer lab."""
 
-    lab_id = db.Column(db.Integer, primary_key=True)
-    lab_name = db.Column(db.String(100), unique=True, nullable=False)
+    __tablename__ = "labs"
+    __allow_unmapped__ = True
+
+    id = db.Column(db.Integer, primary_key=True)
+    lab_name = db.Column(db.String(128), nullable=False)
+    lab_number = db.Column(db.String(32), nullable=False, unique=True)
     capacity = db.Column(db.Integer, nullable=False)
 
-    # Relationships
-    sessions = db.relationship(
-        "Session", backref="lab", lazy=True, cascade="all, delete-orphan"
+    availabilities: List["LabAvailability"] = db.relationship(
+        "LabAvailability", back_populates="lab", cascade="all, delete-orphan"
     )
-    devices = db.relationship(
-        "Device", backref="lab", lazy=True, cascade="all, delete-orphan"
+    devices: List["Device"] = db.relationship(
+        "Device", back_populates="lab", cascade="all, delete-orphan"
     )
+    sessions: List["Session"] = db.relationship("Session", back_populates="lab")
 
     def __repr__(self):
-        return f"<Lab {self.lab_name}>"
+        return f"<Lab {self.lab_number} cap={self.capacity}>"
 
-
-class Device(db.Model):
-    __tablename__ = "devices"
-
-    device_id = db.Column(db.Integer, primary_key=True)
-    device_number = db.Column(db.String(100), unique=True, nullable=False)
-    lab_id = db.Column(db.Integer, db.ForeignKey("labs.lab_id"), nullable=False)
-
-    # Relationships
-    lab = db.relationship("Lab", backref="devices")
-    student_sessions = db.relationship("StudentSession", backref="device", lazy=True)
-
-    def __repr__(self):
-        return f"<Device {self.device_number} in Lab {self.lab.lab_name}>"
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "lab_name": self.lab_name,
+            "lab_number": self.lab_number,
+            "capacity": self.capacity,
+        }
