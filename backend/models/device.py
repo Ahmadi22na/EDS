@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING, List
 from extensions import db
 
 if TYPE_CHECKING:
-    from .lab import Lab
     from .student_session import StudentSession
 
 

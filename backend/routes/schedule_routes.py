@@ -7,7 +7,7 @@ Scheduling control endpoints.
 import logging
 
 from flask import Blueprint, current_app, jsonify, request
-from models import Course, Lab, Session, Student, TimeSlot
+from models import Course, Lab, Session, Student
 from services import (
     ServiceError,
     generate_exam_days,
