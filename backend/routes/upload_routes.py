@@ -93,7 +93,7 @@ def upload_labs():
     return jsonify(
         {
             "message": f"{len(labs)} labs stored successfully.",
-            "labs": [l.to_dict() for l in labs],
+            "labs": [l.to_dict() for l in labs],  # noqa: E741
         }
     ), 201
 

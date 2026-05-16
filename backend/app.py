@@ -7,7 +7,7 @@ import logging
 import os
 
 from extensions import db
-from flask import Flask, jsonify, send_from_directory
+from flask import Flask, send_from_directory
 from flask_cors import CORS
 from flask_migrate import Migrate
 from routes.export_routes import export_bp

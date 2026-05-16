@@ -4,13 +4,12 @@ Many-to-many between Lab and TimeSlot with extra metadata.
 """
 
 from __future__ import annotations
-from typing import TYPE_CHECKING
+
 
 from extensions import db
 
-if TYPE_CHECKING:
-    from .lab import Lab
-    from .time_slot import TimeSlot
+# if TYPE_CHECKING:
+#     pass
 
 
 class LabAvailability(db.Model):

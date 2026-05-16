@@ -25,7 +25,7 @@ from __future__ import annotations
 import logging
 from collections import defaultdict
 from datetime import datetime, timedelta
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Set, Tuple
 
 from algo import (
     MIN_STUDENTS_PER_SESSION,
@@ -42,7 +42,6 @@ from algo import (
     merge_small_sessions,
 )
 from extensions import db
-from flask import current_app
 from models import (
     Course,
     Device,
@@ -96,7 +95,7 @@ def _split_slot_into_sessions(
     """
     [TASK 6] Split a free time slot into timed windows for n_sessions exams.
     """
-    from datetime import datetime, timedelta
+    from datetime import datetime
 
     # Assuming slot_start and slot_end are in "HH:MM" format (like "09:00")
     fmt = "%H:%M"
@@ -618,7 +617,7 @@ def run_micro_scheduling(
     lab_ids = {ses.lab_id for ses in sessions}
     devices_db = Device.query.filter(
         Device.lab_id.in_(lab_ids),
-        Device.is_active == True,
+        Device.is_active,
     ).all()
 
     d_inputs = [

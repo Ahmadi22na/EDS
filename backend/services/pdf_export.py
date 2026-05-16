@@ -7,6 +7,7 @@ Generates two PDF reports using ReportLab:
 """
 
 from __future__ import annotations
+
 import io
 import logging
 from collections import defaultdict
@@ -17,18 +18,17 @@ logger = logging.getLogger(__name__)
 
 try:
     from reportlab.lib import colors
-    from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
-    from reportlab.lib.pagesizes import A4, landscape
-    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-    from reportlab.lib.units import cm, mm
+    from reportlab.lib.enums import TA_CENTER
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+    from reportlab.lib.units import cm
     from reportlab.platypus import (
+        HRFlowable,
         Paragraph,
         SimpleDocTemplate,
         Spacer,
         Table,
         TableStyle,
-        PageBreak,
-        HRFlowable,
     )
 
     _REPORTLAB_OK = True
