@@ -33,8 +33,6 @@ services:
     volumes:
       - ./backend:/app:z
       - ./frontend:/frontend:z
-      - uploads_data:/app/uploads
-      - outputs_data:/app/outputs
     depends_on:
       db:
         condition: service_healthy
