@@ -272,4 +272,3 @@ class MicroScheduler:
             )
 
         return assignments
-
