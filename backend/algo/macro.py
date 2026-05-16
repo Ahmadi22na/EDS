@@ -94,9 +94,9 @@ class MacroScheduler:
                 lab_id = pair[0]
                 time_slot_id = pair[1]
                 var = model.NewIntVar(
-                    0, 
-                    10,  # max_possible_sessions #TODO: What? 
-                    f"course_{course.course_id}_lab_{lab_id}_timeslot_{time_slot_id}"
+                    0,
+                    10,  # max_possible_sessions #TODO: What?
+                    f"course_{course.course_id}_lab_{lab_id}_timeslot_{time_slot_id}",
                 )
                 self.x_vars[course.course_id][(lab_id, time_slot_id)] = var
 
@@ -140,22 +140,21 @@ class MacroScheduler:
         for course in self.courses:
             students_remaining = course.students_num
             for pair, var in self.x_vars[course.course_id].items():
-                
                 sessions_assigned = solver.Value(var)
-                
+
                 if sessions_assigned > 0:
                     lab_id = pair[0]
                     time_slot_id = pair[1]
                     lab_cap = self.labs_dict[lab_id].capacity
-                    
+
                     for _ in range(sessions_assigned):
                         if students_remaining <= 0:
                             break
-                            
+
                         assigned_count = min(students_remaining, lab_cap)
                         students_remaining -= assigned_count
                         flagged = assigned_count < MIN_STUDENTS_PER_SESSION
-                        
+
                         plan = SessionPlan(
                             course_id=course.course_id,
                             lab_id=lab_id,
@@ -176,22 +175,22 @@ class MacroScheduler:
             model.Add(sum(capacity_math) >= course.students_num)
 
     def _add_time_knapsack_rule(self, model):
-            TRANSITION_BUFFER_MINS = 10
-            rooms_used = {}
+        TRANSITION_BUFFER_MINS = 10
+        rooms_used = {}
 
-            for course in self.courses:
-                for pair, var in self.x_vars[course.course_id].items():
-                    if pair not in rooms_used:
-                        rooms_used[pair] = []
-                    rooms_used[pair].append((var, course.duration_mins))
+        for course in self.courses:
+            for pair, var in self.x_vars[course.course_id].items():
+                if pair not in rooms_used:
+                    rooms_used[pair] = []
+                rooms_used[pair].append((var, course.duration_mins))
 
-            for pair, exams_in_room in rooms_used.items():
-                max_duration = self.time_slots_dict[pair[1]].duration_mins
-                time_math = []
-                for var, duration in exams_in_room:
-                    cost_with_buffer = duration + TRANSITION_BUFFER_MINS
-                    time_math.append(var * cost_with_buffer)
-                model.Add(sum(time_math) <= (max_duration + TRANSITION_BUFFER_MINS))
+        for pair, exams_in_room in rooms_used.items():
+            max_duration = self.time_slots_dict[pair[1]].duration_mins
+            time_math = []
+            for var, duration in exams_in_room:
+                cost_with_buffer = duration + TRANSITION_BUFFER_MINS
+                time_math.append(var * cost_with_buffer)
+            model.Add(sum(time_math) <= (max_duration + TRANSITION_BUFFER_MINS))
 
     def _add_same_day_rule(self, model):
         for course in self.courses:
@@ -202,7 +201,9 @@ class MacroScheduler:
                 day_id = self.time_slots_dict[time_slot_id].day_id
                 day_var = self.y_vars[course.course_id][day_id]
                 # model.Add(var <= day_var)
-                model.Add(var <= day_var * 10) # 10 is the max_possible_sessions #TODO: What?
+                model.Add(
+                    var <= day_var * 10
+                )  # 10 is the max_possible_sessions #TODO: What?
 
 
 def merge_small_sessions(
@@ -251,8 +252,6 @@ def merge_small_sessions(
             dropped.append(small)
 
     return normal + dropped
-
-
 
     # def _add_exclusivity_rule(self, model):
     #     rooms_used = {}
