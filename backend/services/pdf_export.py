@@ -1,15 +1,16 @@
 """
 services/pdf_export.py
 ======================
-Generates two PDF reports using ReportLab:
-  1. Lab Supervisors Report  — grouped by lab, shows seating plan
-  2. Course Coordinators Report — grouped by course, alphabetical student list
+Generates two PDF reports using ReportLab with Full Arabic RTL Support:
+  1. Lab Supervisors Report (كشف المراقبين) — grouped by lab
+  2. Course Coordinators Report (كشف منسق المساق) — grouped by course
 """
 
 from __future__ import annotations
 
 import io
 import logging
+import os
 from collections import defaultdict
 from datetime import datetime
 from typing import Any, Dict, List
@@ -17,11 +18,15 @@ from typing import Any, Dict, List
 logger = logging.getLogger(__name__)
 
 try:
+    import arabic_reshaper
+    from bidi.algorithm import get_display
     from reportlab.lib import colors
-    from reportlab.lib.enums import TA_CENTER
-    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
+    from reportlab.lib.pagesizes import A4, landscape
     from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
     from reportlab.lib.units import cm
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
     from reportlab.platypus import (
         HRFlowable,
         Paragraph,
@@ -34,22 +39,52 @@ try:
     _REPORTLAB_OK = True
 except ImportError:
     _REPORTLAB_OK = False
-    logger.error("ReportLab not installed. PDF export will be unavailable.")
+    logger.error(
+        "Required PDF libraries missing. pip install reportlab arabic-reshaper python-bidi"
+    )
+
+# Fonts & Arabic Setup ======================================================
+FONT_NAME = "NotoArabic"
+FONT_FILE_NAME = "NotoNaskhArabic-Regular.ttf"
+FONT_PATH = os.path.join(os.path.dirname(__file__), FONT_FILE_NAME)
+
+if _REPORTLAB_OK:
+    if not os.path.exists(FONT_PATH):
+        raise FileNotFoundError(
+            f"CRITICAL: Cannot find Arabic font! Please place '{FONT_FILE_NAME}' exactly here: {FONT_PATH}"
+        )
+
+    pdfmetrics.registerFont(TTFont(FONT_NAME, FONT_PATH))
+
+if _REPORTLAB_OK:
+    try:
+        pdfmetrics.registerFont(TTFont(FONT_NAME, FONT_PATH))
+    except Exception as e:
+        logger.warning(
+            f"Could not load Arabic font at {FONT_PATH}. Arabic text will not render correctly."
+        )
+        FONT_NAME = "Helvetica"  # Fallback
 
 
-# ── Colors ────────────────────────────────────────────────────────────────────
+def ar(text: Any) -> str:
+    """Helper function to reshape and apply RTL algorithm to Arabic text."""
+    if text is None:
+        return ""
+    # Reshape (connect letters) and apply BiDi (Right-to-Left)
+    return get_display(arabic_reshaper.reshape(str(text)))
+
+
+# Colors ====================================================================
 _DARK_BLUE = colors.HexColor("#1F4E79")
 _MID_BLUE = colors.HexColor("#2E75B6")
-_LIGHT_BLUE = colors.HexColor("#D6E4F0")
 _WHITE = colors.white
 _GREY = colors.HexColor("#F5F5F5")
-_BLACK = colors.black
 
 
 def _check_reportlab():
     if not _REPORTLAB_OK:
         raise RuntimeError(
-            "ReportLab is not installed. Install it with: pip install reportlab"
+            "Missing dependencies. Install reportlab, arabic-reshaper, python-bidi."
         )
 
 
@@ -57,9 +92,9 @@ def _get_styles():
     styles = getSampleStyleSheet()
     styles.add(
         ParagraphStyle(
-            name="DocTitle",
-            fontSize=18,
-            fontName="Helvetica-Bold",
+            name="ArabicTitle",
+            fontName=FONT_NAME,
+            fontSize=16,
             textColor=_DARK_BLUE,
             spaceAfter=6,
             alignment=TA_CENTER,
@@ -67,30 +102,30 @@ def _get_styles():
     )
     styles.add(
         ParagraphStyle(
-            name="SectionHeader",
-            fontSize=12,
-            fontName="Helvetica-Bold",
-            textColor=_WHITE,
-            spaceAfter=4,
-            spaceBefore=10,
-        )
-    )
-    styles.add(
-        ParagraphStyle(
-            name="SubHeader",
-            fontSize=10,
-            fontName="Helvetica-Bold",
+            name="ArabicSubTitle",
+            fontName=FONT_NAME,
+            fontSize=14,
             textColor=_DARK_BLUE,
-            spaceAfter=4,
-            spaceBefore=6,
+            spaceAfter=10,
+            alignment=TA_CENTER,
         )
     )
     styles.add(
         ParagraphStyle(
-            name="Small",
-            fontSize=8,
-            fontName="Helvetica",
-            textColor=colors.grey,
+            name="ArabicHeader",
+            fontName=FONT_NAME,
+            fontSize=11,
+            textColor=_WHITE,
+            alignment=TA_RIGHT,
+        )
+    )
+    styles.add(
+        ParagraphStyle(
+            name="ArabicTextRight",
+            fontName=FONT_NAME,
+            fontSize=10,
+            textColor=colors.black,
+            alignment=TA_RIGHT,
         )
     )
     return styles
@@ -101,35 +136,33 @@ def _table_style_base():
         [
             ("BACKGROUND", (0, 0), (-1, 0), _DARK_BLUE),
             ("TEXTCOLOR", (0, 0), (-1, 0), _WHITE),
-            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-            ("FONTSIZE", (0, 0), (-1, 0), 9),
+            ("FONTNAME", (0, 0), (-1, 0), FONT_NAME),
+            ("FONTSIZE", (0, 0), (-1, 0), 10),
             ("ALIGN", (0, 0), (-1, 0), "CENTER"),
             ("ROWBACKGROUNDS", (0, 1), (-1, -1), [_WHITE, _GREY]),
-            ("FONTNAME", (0, 1), (-1, -1), "Helvetica"),
-            ("FONTSIZE", (0, 1), (-1, -1), 8),
+            ("FONTNAME", (0, 1), (-1, -1), FONT_NAME),
+            ("FONTSIZE", (0, 1), (-1, -1), 9),
             ("ALIGN", (0, 1), (-1, -1), "CENTER"),
-            ("ALIGN", (1, 1), (2, -1), "LEFT"),
             ("GRID", (0, 0), (-1, -1), 0.4, colors.lightgrey),
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("TOPPADDING", (0, 0), (-1, -1), 4),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            ("TOPPADDING", (0, 0), (-1, -1), 5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
         ]
     )
 
 
 def _page_header_footer(canvas, doc):
     canvas.saveState()
-    canvas.setFont("Helvetica-Bold", 9)
+    canvas.setFont(FONT_NAME, 9)
     canvas.setFillColor(_DARK_BLUE)
+    # Header
     canvas.drawString(
         1.5 * cm, A4[1] - 1.2 * cm, "Smart Exam Distribution System (EDS)"
     )
-    canvas.setFont("Helvetica", 8)
-    canvas.setFillColor(colors.grey)
     canvas.drawRightString(
         A4[0] - 1.5 * cm,
         A4[1] - 1.2 * cm,
-        f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}",
+        ar(f"تاريخ الإصدار: {datetime.now().strftime('%Y-%m-%d')}"),
     )
     canvas.setStrokeColor(colors.lightgrey)
     canvas.line(1.5 * cm, A4[1] - 1.4 * cm, A4[0] - 1.5 * cm, A4[1] - 1.4 * cm)
@@ -137,15 +170,13 @@ def _page_header_footer(canvas, doc):
     canvas.setFont("Helvetica", 8)
     canvas.setFillColor(colors.grey)
     canvas.drawCentredString(A4[0] / 2, 0.8 * cm, f"Page {doc.page}")
-    canvas.line(1.5 * cm, 1.2 * cm, A4[0] - 1.5 * cm, 1.2 * cm)
     canvas.restoreState()
 
 
-# ── Lab Supervisor PDF ────────────────────────────────────────────────────────
+# Lab Supervisor PDF (كشف المراقبين) ========================================
 
 
 def generate_lab_supervisor_pdf(schedule_rows: List[Dict[str, Any]]) -> bytes:
-    """One page per (lab, timeslot) with seating table."""
     _check_reportlab()
     styles = _get_styles()
     buf = io.BytesIO()
@@ -158,177 +189,155 @@ def generate_lab_supervisor_pdf(schedule_rows: List[Dict[str, Any]]) -> bytes:
         topMargin=2 * cm,
         bottomMargin=1.5 * cm,
     )
-
     story = []
 
-    # Title page header
-    story.append(Paragraph("Lab Supervisors Report", styles["DocTitle"]))
-    story.append(HRFlowable(width="100%", thickness=2, color=_MID_BLUE))
+    # Title matching Yarmouk's template
+    story.append(Paragraph(ar("جامعة اليرموك"), styles["ArabicTitle"]))
+    story.append(
+        Paragraph(
+            ar("مركز التعلم الإلكتروني قسم الامتحانات المحوسبة"), styles["ArabicTitle"]
+        )
+    )
+    story.append(Paragraph(ar("كشف المراقبين"), styles["ArabicSubTitle"]))
     story.append(Spacer(1, 0.4 * cm))
 
     # Group by (lab_number, date, start_time)
-    groups: Dict = defaultdict(list)
+    groups = defaultdict(list)
     for row in schedule_rows:
         key = (
             row["lab_number"],
             row["lab_name"],
             row["date"],
-            row["day_name"],
             row["start_time"],
             row["end_time"],
         )
         groups[key].append(row)
 
     for key in sorted(groups.keys()):
-        lab_no, lab_name, date, day, start, end = key
+        lab_no, lab_name, date, start, end = key
         group = groups[key]
 
-        # Section banner
-        banner_data = [
-            [
-                Paragraph(
-                    f"Lab: {lab_name}  ({lab_no})    {day}, {date}    {start} – {end}    |    {len(group)} students",
-                    ParagraphStyle(
-                        "banner",
-                        fontSize=10,
-                        fontName="Helvetica-Bold",
-                        textColor=_WHITE,
-                    ),
-                )
-            ]
-        ]
-        banner_tbl = Table(banner_data, colWidths=["100%"])
-        banner_tbl.setStyle(
-            TableStyle(
-                [
-                    ("BACKGROUND", (0, 0), (-1, -1), _MID_BLUE),
-                    ("LEFTPADDING", (0, 0), (-1, -1), 8),
-                    ("RIGHTPADDING", (0, 0), (-1, -1), 8),
-                    ("TOPPADDING", (0, 0), (-1, -1), 6),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-                ]
+        # Template Header Data
+        story.append(
+            Paragraph(ar(f"المختبر: {lab_name} ({lab_no})"), styles["ArabicTextRight"])
+        )
+        story.append(
+            Paragraph(
+                ar(f"تاريخ ووقت الامتحان: {date}  |  {start} - {end}"),
+                styles["ArabicTextRight"],
             )
         )
-        story.append(banner_tbl)
         story.append(Spacer(1, 0.2 * cm))
 
-        # Table
-        table_data = [["Device #", "Student ID", "Student Name", "Course", "Section"]]
+        # Table Columns (Ordered Left-to-Right for rendering, so Arabic reads correctly RTL)
+        # Target RTL: رقم الجهاز | رقم الطالب | الاسم | رمز المساق | الشعبه | الجلسة
+        # To draw it so "رقم الجهاز" is on the far right, it must be the LAST item in the row array.
+        headers = [
+            ar("الجلسة"),
+            ar("الشعبه"),
+            ar("رمز المساق"),
+            ar("الاسم"),
+            ar("رقم الطالب"),
+            ar("رقم الجهاز"),
+        ]
+        table_data = [headers]
+
         for row in sorted(group, key=lambda x: x["device_number"]):
+            # Note: "session_name" or "الجلسة 1" should be mapped based on your DB if available, using placeholder "1" here
             table_data.append(
                 [
-                    str(row["device_number"]),
-                    row["student_id"],
-                    row["student_name"],
-                    row["course_code"],
-                    row["section_number"],
+                    ar("الجلسة 1"),  # Session
+                    ar(row["section_number"]),  # Section
+                    ar(row["course_code"]),  # Course Code
+                    ar(row["student_name"]),  # Student Name
+                    ar(row["student_id"]),  # Student ID
+                    ar(str(row["device_number"])),  # Device Number (Far Right)
                 ]
             )
 
-        col_widths = [2 * cm, 3 * cm, 6.5 * cm, 3.5 * cm, 2.5 * cm]
+        col_widths = [2 * cm, 2 * cm, 2.5 * cm, 6 * cm, 3.5 * cm, 2 * cm]
         tbl = Table(table_data, colWidths=col_widths, repeatRows=1)
         tbl.setStyle(_table_style_base())
         story.append(tbl)
-        story.append(Spacer(1, 0.6 * cm))
+        story.append(Spacer(1, 0.8 * cm))
 
     doc.build(story, onFirstPage=_page_header_footer, onLaterPages=_page_header_footer)
     buf.seek(0)
     return buf.read()
 
 
-# ── Course Coordinator PDF ────────────────────────────────────────────────────
+# Course Coordinator PDF (كشف منسق المساق) ==================================
 
 
 def generate_course_coordinator_pdf(schedule_rows: List[Dict[str, Any]]) -> bytes:
-    """One section per course with full student list."""
     _check_reportlab()
     styles = _get_styles()
     buf = io.BytesIO()
 
+    # Using Landscape for wider tables
     doc = SimpleDocTemplate(
         buf,
-        pagesize=A4,
+        pagesize=landscape(A4),
         leftMargin=1.5 * cm,
         rightMargin=1.5 * cm,
         topMargin=2 * cm,
         bottomMargin=1.5 * cm,
     )
-
     story = []
-    story.append(Paragraph("Course Coordinators Report", styles["DocTitle"]))
-    story.append(HRFlowable(width="100%", thickness=2, color=_MID_BLUE))
+
+    story.append(Paragraph(ar("جامعة اليرموك"), styles["ArabicTitle"]))
+    story.append(
+        Paragraph(
+            ar("مركز التعلم الإلكتروني قسم الامتحانات المحوسبة"), styles["ArabicTitle"]
+        )
+    )
+    story.append(Paragraph(ar("كشف منسق المساق"), styles["ArabicSubTitle"]))
     story.append(Spacer(1, 0.4 * cm))
 
-    # Group by course
-    groups: Dict[str, List] = defaultdict(list)
+    groups = defaultdict(list)
     for row in schedule_rows:
         groups[row["course_code"]].append(row)
 
     for course_code in sorted(groups.keys()):
         group = groups[course_code]
         course_name = group[0]["course_name"]
-        exam_dates = sorted({r["date"] for r in group})
 
-        # Banner
-        banner_data = [
-            [
-                Paragraph(
-                    f"{course_name}  ({course_code})    Exam: {', '.join(exam_dates)}    |    {len(group)} students",
-                    ParagraphStyle(
-                        "banner",
-                        fontSize=10,
-                        fontName="Helvetica-Bold",
-                        textColor=_WHITE,
-                    ),
-                )
-            ]
-        ]
-        banner_tbl = Table(banner_data, colWidths=["100%"])
-        banner_tbl.setStyle(
-            TableStyle(
-                [
-                    ("BACKGROUND", (0, 0), (-1, -1), _DARK_BLUE),
-                    ("LEFTPADDING", (0, 0), (-1, -1), 8),
-                    ("RIGHTPADDING", (0, 0), (-1, -1), 8),
-                    ("TOPPADDING", (0, 0), (-1, -1), 6),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-                ]
-            )
-        )
-        story.append(banner_tbl)
-        story.append(Spacer(1, 0.2 * cm))
-
-        # Summary line (distinct labs/times)
-        labs_used = sorted({f"{r['lab_name']} ({r['lab_number']})" for r in group})
-        times_used = sorted(
-            {f"{r['date']} {r['start_time']}-{r['end_time']}" for r in group}
-        )
         story.append(
             Paragraph(
-                f"Labs: {', '.join(labs_used)}   ·   Slots: {', '.join(times_used)}",
-                styles["SubHeader"],
+                ar(f"المساق: {course_name} ({course_code})"), styles["ArabicTextRight"]
             )
+        )
+        story.append(
+            Paragraph(ar(f"عدد الطلبة: {len(group)}"), styles["ArabicTextRight"])
         )
         story.append(Spacer(1, 0.2 * cm))
 
-        # Table
-        table_data = [
-            ["Student ID", "Student Name", "Section", "Lab", "Device #", "Date", "Time"]
+        # Far right is Device #, far left is Time
+        headers = [
+            ar("الوقت"),
+            ar("التاريخ"),
+            ar("المختبر"),
+            ar("رقم الجهاز"),
+            ar("الشعبه"),
+            ar("الاسم"),
+            ar("رقم الطالب"),
         ]
+        table_data = [headers]
+
         for row in sorted(group, key=lambda x: x["student_id"]):
             table_data.append(
                 [
-                    row["student_id"],
-                    row["student_name"],
-                    row["section_number"],
-                    f"{row['lab_name']} ({row['lab_number']})",
-                    str(row["device_number"]),
-                    row["date"],
-                    f"{row['start_time']}–{row['end_time']}",
+                    ar(f"{row['start_time']}-{row['end_time']}"),
+                    ar(row["date"]),
+                    ar(f"{row['lab_name']} ({row['lab_number']})"),
+                    ar(str(row["device_number"])),
+                    ar(row["section_number"]),
+                    ar(row["student_name"]),
+                    ar(row["student_id"]),
                 ]
             )
 
-        col_widths = [2.8 * cm, 5.5 * cm, 2 * cm, 3.5 * cm, 2 * cm, 2.5 * cm, 3 * cm]
+        col_widths = [3 * cm, 2.5 * cm, 4 * cm, 2 * cm, 2 * cm, 8 * cm, 3.5 * cm]
         tbl = Table(table_data, colWidths=col_widths, repeatRows=1)
         tbl.setStyle(_table_style_base())
         story.append(tbl)
