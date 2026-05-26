@@ -21,14 +21,13 @@ try:
     import arabic_reshaper
     from bidi.algorithm import get_display
     from reportlab.lib import colors
-    from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
+    from reportlab.lib.enums import TA_CENTER, TA_RIGHT
     from reportlab.lib.pagesizes import A4, landscape
     from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
     from reportlab.lib.units import cm
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
     from reportlab.platypus import (
-        HRFlowable,
         Paragraph,
         SimpleDocTemplate,
         Spacer,
@@ -59,7 +58,7 @@ if _REPORTLAB_OK:
 if _REPORTLAB_OK:
     try:
         pdfmetrics.registerFont(TTFont(FONT_NAME, FONT_PATH))
-    except Exception as e:
+    except Exception:
         logger.warning(
             f"Could not load Arabic font at {FONT_PATH}. Arabic text will not render correctly."
         )
