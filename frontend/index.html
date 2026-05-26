@@ -6,6 +6,7 @@
   <title>Smart Exam Distribution System</title>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
 <body>
 
@@ -28,29 +29,35 @@
 
 <div class="layout">
   <!-- Sidebar -->
-  <nav>
-    <div class="nav-section">Phase 1</div>
-    <div class="nav-item active" data-page="upload">
-      <span class="nav-icon">📂</span> Upload Files
-    </div>
-    <div class="nav-item" data-page="macro">
-      <span class="nav-icon">📅</span> Generate Exam Days
+  <nav style="display: flex; flex-direction: column;">
+    <div style="flex: 1;">
+      <div class="nav-section">Phase 1</div>
+      <div class="nav-item active" data-page="upload">
+        <span class="nav-icon">📂</span> Upload Files
+      </div>
+      <div class="nav-item" data-page="macro">
+        <span class="nav-icon">📅</span> Generate Exam Days
+      </div>
+
+      <div class="nav-section">Phase 2</div>
+      <div class="nav-item" data-page="students">
+        <span class="nav-icon">👥</span> Upload Students
+      </div>
+      <div class="nav-item" data-page="micro">
+        <span class="nav-icon">🔬</span> Micro Schedule
+      </div>
+
+      <div class="nav-section">Outputs</div>
+      <div class="nav-item" data-page="schedule">
+        <span class="nav-icon">📋</span> View Schedule
+      </div>
+      <div class="nav-item" data-page="export">
+        <span class="nav-icon">📥</span> Export Reports
+      </div>
     </div>
 
-    <div class="nav-section">Phase 2</div>
-    <div class="nav-item" data-page="students">
-      <span class="nav-icon">👥</span> Upload Students
-    </div>
-    <div class="nav-item" data-page="micro">
-      <span class="nav-icon">🔬</span> Micro Schedule
-    </div>
-
-    <div class="nav-section">Outputs</div>
-    <div class="nav-item" data-page="schedule">
-      <span class="nav-icon">📋</span> View Schedule
-    </div>
-    <div class="nav-item" data-page="export">
-      <span class="nav-icon">📥</span> Export Reports
+    <div style="padding: 1rem; border-top: 1px solid rgba(255,255,255,.1);">
+      <button class="btn btn-danger w-100" id="btn-reset" onclick="confirmReset()">New Schedule</button>
     </div>
   </nav>
 

@@ -6,6 +6,7 @@ Scheduling control endpoints.
 
 import logging
 
+from extensions import db
 from flask import Blueprint, current_app, jsonify, request
 from models import Course, Lab, Session, Student
 from services import (
@@ -244,3 +245,13 @@ def stats():
             "total_assignments": StudentSession.query.count(),
         }
     ), 200
+
+
+@schedule_bp.route("/reset", methods=["POST"])
+def reset_db():
+    try:
+        db.drop_all()
+        db.create_all()
+        return jsonify({"message": "Database reset successfully."}), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500

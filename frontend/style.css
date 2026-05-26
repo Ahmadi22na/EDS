@@ -143,12 +143,15 @@ main { flex: 1; padding: 2rem; overflow-y: auto; }
 .btn-success:hover { background: #08a07a; }
 .btn-warn { background: var(--warn); color: #fff; }
 .btn-warn:hover { background: #c98d20; }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger:hover { background: #c54a4a; }
 .btn-outline {
   background: transparent; color: var(--accent);
   border: 1.5px solid var(--accent);
 }
 .btn-outline:hover { background: var(--accent); color: #fff; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
+.w-100 { width: 100%; }
 .btn-row { display: flex; gap: .75rem; flex-wrap: wrap; margin-top: 1rem; }
 
 /* == Status badges == */
