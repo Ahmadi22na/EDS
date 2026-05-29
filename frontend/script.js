@@ -366,6 +366,58 @@ async function exportFile(url, filename) {
   } catch(e) { toast('Export failed: ' + e.message, 'error'); }
 }
 
+// == Reset ====================================================================
+async function confirmReset() {
+  const result = await Swal.fire({
+    title: 'Are you sure?',
+    text: "This will delete all the current progress.",
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#e05c5c',
+    cancelButtonColor: '#6b7c93',
+    confirmButtonText: 'Yes, reset it!',
+    cancelButtonText: 'No, keep it'
+  });
+
+  if (!result.isConfirmed) return;
+  
+  try {
+    const r = await fetch(`${API}/reset`, { method: 'POST' });
+    const d = await r.json();
+    if (!r.ok) { 
+      Swal.fire('Error!', d.error || 'Reset failed', 'error');
+      return; 
+    }
+    
+    Swal.fire(
+      'Reset!',
+      'All progress has been deleted.',
+      'success'
+    );
+    
+    // Reset UI state
+    document.querySelectorAll('.badge-ok, .badge-warn, .badge-err').forEach(el => el.remove());
+    ['courses-result', 'labs-result', 'macro-result', 'students-result', 'micro-result'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = '';
+    });
+    
+    const tableWrap = document.getElementById('schedule-table-wrap');
+    if (tableWrap) {
+        tableWrap.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><p>No schedule data yet.</p></div>';
+    }
+    
+    // Navigate to first step
+    navigateToPage('upload');
+    
+    // Refresh stats (will update navigation locks)
+    await refreshStats();
+    
+  } catch(e) {
+    Swal.fire('Error!', 'Network error: ' + e.message, 'error');
+  }
+}
+
 // == Init ======================================================================
 document.addEventListener('DOMContentLoaded', () => {
   initNavigation();
