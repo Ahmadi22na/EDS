@@ -64,7 +64,9 @@ from sqlalchemy.exc import IntegrityError
 logger = logging.getLogger(__name__)
 
 # = Scheduling constants (Tasks 6) ==========================================
-SLOT_BUFFER_MINUTES = 10  # gap before the first exam in a slot #not used in final version;
+SLOT_BUFFER_MINUTES = (
+    10  # gap before the first exam in a slot #not used in final version;
+)
 SESSION_GAP_MINUTES = 10  # mandatory break between consecutive sessions
 
 
@@ -327,9 +329,6 @@ def generate_exam_days(time_limit_s: int = 60) -> Dict[str, Any]:
     course_map = {c.id: c for c in courses}
 
     # Group plans by (lab_id, time_slot_id) to sequence them
-
-
-
 
     slot_groups: Dict[Tuple[int, int], List] = defaultdict(list)
     for plan in plans:

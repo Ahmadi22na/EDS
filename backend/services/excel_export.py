@@ -219,7 +219,6 @@ def _build_course_coordinator_sheet(wb, rows: List[Dict]):
     ws = wb.create_sheet("Course Coordinator")
     ws.freeze_panes = "A3"
 
-
     groups: Dict[str, List[Dict]] = defaultdict(list)
     for row in rows:
         groups[row["course_code"]].append(row)
