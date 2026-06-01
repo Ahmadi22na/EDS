@@ -130,6 +130,20 @@ main { flex: 1; padding: 2rem; overflow-y: auto; }
 .upload-zone strong { color: var(--accent); }
 .upload-zone input { display: none; }
 
+.file-info {
+  margin-top: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  background: #eef5ff;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  font-size: 0.85rem;
+  color: var(--blue);
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 /* == Buttons == */
 .btn {
   display: inline-flex; align-items: center; gap: .4rem;
