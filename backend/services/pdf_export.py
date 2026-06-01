@@ -53,7 +53,6 @@ if _REPORTLAB_OK:
             f"CRITICAL: Cannot find Arabic font! Please place '{FONT_FILE_NAME}' exactly here: {FONT_PATH}"
         )
 
-    
 
 if _REPORTLAB_OK:
     try:
@@ -174,6 +173,7 @@ def _page_header_footer(canvas, doc):
 
 # Lab Supervisor PDF (كشف المراقبين) ========================================
 
+
 def generate_lab_supervisor_pdf(schedule_rows: List[Dict[str, Any]]) -> bytes:
     _check_reportlab()
     styles = _get_styles()
@@ -214,7 +214,6 @@ def generate_lab_supervisor_pdf(schedule_rows: List[Dict[str, Any]]) -> bytes:
         )
         groups[key].append(row)
 
-    
     session_number_map: Dict[tuple, int] = {}
     lab_session_counter: Dict[Any, int] = defaultdict(int)
 
@@ -232,24 +231,26 @@ def generate_lab_supervisor_pdf(schedule_rows: List[Dict[str, Any]]) -> bytes:
 
         formatted_date = str(date)[:10]
         try:
-            formatted_date = datetime.strptime(formatted_date, "%Y-%m-%d").strftime("%d-%m-%Y")
+            formatted_date = datetime.strptime(formatted_date, "%Y-%m-%d").strftime(
+                "%d-%m-%Y"
+            )
         except Exception:
             pass
         print(repr(formatted_date))
         logger.warning("FORMATTED DATE = %r", formatted_date)
         #  ندمج النص العربي والأرقام في استدعاء ar() واحد
-        
+
         story.append(
             Paragraph(
-                f"<font name='Helvetica'>{formatted_date}</font> "
-                + ar("التاريخ:"),
-                styles["ArabicTextRight"]
-    )
-)
-
+                f"<font name='Helvetica'>{formatted_date}</font> " + ar("التاريخ:"),
+                styles["ArabicTextRight"],
+            )
+        )
 
         story.append(
-            Paragraph(ar(f"الوقت: {start}"+ " - " + f"{end}"), styles["ArabicTextRight"])
+            Paragraph(
+                ar(f"الوقت: {start}" + " - " + f"{end}"), styles["ArabicTextRight"]
+            )
         )
         story.append(Spacer(1, 0.2 * cm))
 
@@ -267,7 +268,7 @@ def generate_lab_supervisor_pdf(schedule_rows: List[Dict[str, Any]]) -> bytes:
         for row in sorted(group, key=lambda x: x["device_number"]):
             table_data.append(
                 [
-                    ar(str(session_num)),        
+                    ar(str(session_num)),
                     ar(row["section_number"]),
                     ar(row["course_code"]),
                     ar(row["student_name"]),
@@ -304,6 +305,8 @@ def generate_lab_supervisor_pdf(schedule_rows: List[Dict[str, Any]]) -> bytes:
 
     buf.seek(0)
     return buf.read()
+
+
 # Course Coordinator PDF (كشف منسق المساق) ==================================
 
 
@@ -378,7 +381,7 @@ def generate_course_coordinator_pdf(schedule_rows: List[Dict[str, Any]]) -> byte
         col_widths = [3 * cm, 2.5 * cm, 4 * cm, 2 * cm, 2 * cm, 8 * cm, 3.5 * cm]
         tbl = Table(table_data, colWidths=col_widths, repeatRows=1)
         tbl.setStyle(_table_style_base())
-        tbl.setStyle(TableStyle([('FONTNAME', (0, 1), (1, -1), 'Helvetica')]))
+        tbl.setStyle(TableStyle([("FONTNAME", (0, 1), (1, -1), "Helvetica")]))
         story.append(tbl)
         story.append(Spacer(1, 0.8 * cm))
 
