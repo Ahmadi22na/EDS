@@ -140,9 +140,14 @@ async function refreshStats() {
 // == File upload helpers =======================================================
 function handleUpload(type, input) {
   const name = input.files[0]?.name || '';
-  const zone = document.getElementById(`zone-${type}`);
-  if (zone) {
-    zone.querySelector('strong').textContent = name || '.xlsx';
+  const infoEl = document.getElementById(`file-name-${type}`);
+  if (infoEl) {
+    if (name) {
+      infoEl.textContent = `📄 Selected: ${name}`;
+      infoEl.style.display = 'block';
+    } else {
+      infoEl.style.display = 'none';
+    }
   }
 }
 

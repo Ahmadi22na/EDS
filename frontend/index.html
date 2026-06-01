@@ -84,6 +84,7 @@
             <p style="margin-top:.3rem;font-size:.78rem;">Required: course_name, course_code, number_of_students, exam_duration</p>
             <input type="file" id="file-courses" accept=".xlsx,.xls" onchange="handleUpload('courses', this)">
           </div>
+          <div id="file-name-courses" class="file-info" style="display:none;"></div>
           <div class="btn-row">
             <button class="btn btn-primary" onclick="triggerUpload('courses')">⬆ Upload Courses</button>
           </div>
@@ -101,6 +102,7 @@
             <p style="margin-top:.3rem;font-size:.78rem;">Required: lab_name, lab_number, capacity, available_time_slots</p>
             <input type="file" id="file-labs" accept=".xlsx,.xls" onchange="handleUpload('labs', this)">
           </div>
+          <div id="file-name-labs" class="file-info" style="display:none;"></div>
           <div class="btn-row">
             <button class="btn btn-primary" onclick="triggerUpload('labs')">⬆ Upload Labs</button>
           </div>
@@ -151,14 +153,15 @@
           <option value="">— select a course —</option>
         </select>
       </div>
-      <div class="card" id="student-upload-card" style="display:none;">
+        <div class="card" id="student-upload-card" style="display:none;">
         <div class="card-title">📤 Upload Student File for: <span id="selected-course-name"></span></div>
-        <div class="upload-zone" onclick="document.getElementById('file-students').click()">
+        <div class="upload-zone" id="zone-students" onclick="document.getElementById('file-students').click()">
           <div class="upload-icon">👥</div>
           <p>Drop <strong>.xlsx</strong> student file here</p>
           <p style="margin-top:.3rem;font-size:.78rem;">Required: student_name, student_id, course_code, section_number</p>
-          <input type="file" id="file-students" accept=".xlsx,.xls">
+          <input type="file" id="file-students" accept=".xlsx,.xls" onchange="handleUpload('students', this)">
         </div>
+        <div id="file-name-students" class="file-info" style="display:none;"></div>
         <div class="btn-row">
           <button class="btn btn-primary" onclick="uploadStudents()">⬆ Upload Students</button>
         </div>
