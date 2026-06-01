@@ -140,15 +140,25 @@ async function refreshStats() {
 // == File upload helpers =======================================================
 function handleUpload(type, input) {
   const name = input.files[0]?.name || '';
-  const zone = document.getElementById(`zone-${type}`);
-  if (zone) {
-    zone.querySelector('strong').textContent = name || '.xlsx';
+  const infoEl = document.getElementById(`file-name-${type}`);
+  if (infoEl) {
+    if (name) {
+      infoEl.textContent = `📄 Selected: ${name}`;
+      infoEl.style.display = 'block';
+    } else {
+      infoEl.style.display = 'none';
+    }
   }
 }
 
-async function triggerUpload(type) {
+async function triggerUpload(type, btn) {
   const input = document.getElementById(`file-${type}`);
   if (!input.files.length) { toast('Please select a file first.', 'error'); return; }
+  
+  const originalHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loader"></span> Uploading…';
+
   const fd = new FormData();
   fd.append('file', input.files[0]);
   const endpoint = type === 'courses' ? '/upload-courses' : '/upload-labs';
@@ -168,6 +178,10 @@ async function triggerUpload(type) {
     }
     refreshStats();
   } catch(e) { toast('Network error: ' + e.message, 'error'); }
+  finally {
+    btn.disabled = false;
+    btn.innerHTML = originalHtml;
+  }
 }
 
 // == Macro scheduling ==========================================================
@@ -238,11 +252,16 @@ if (studentCourseSelect) {
 }
 
 // == Upload students ===========================================================
-async function uploadStudents() {
+async function uploadStudents(btn) {
   const courseId = document.getElementById('student-course-select').value;
   const input = document.getElementById('file-students');
   if (!courseId) { toast('Select a course first.', 'error'); return; }
   if (!input.files.length) { toast('Select a student file first.', 'error'); return; }
+
+  const originalHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loader"></span> Uploading…';
+
   const fd = new FormData();
   fd.append('file', input.files[0]);
   try {
@@ -254,10 +273,17 @@ async function uploadStudents() {
       `<span class="badge-ok">✓ ${d.count} students stored</span>`;
     refreshStats();
   } catch(e) { toast('Network error: ' + e.message, 'error'); }
+  finally {
+    btn.disabled = false;
+    btn.innerHTML = originalHtml;
+  }
 }
 
 // == Micro scheduling ==========================================================
-async function runFullMicro() {
+async function runFullMicro(btn) {
+  const originalHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loader"></span> Running…';
   const randomize = document.getElementById('randomize-cb').checked;
   const el = document.getElementById('micro-result');
   el.innerHTML = '<div class="card"><span class="loader" style="border-color:rgba(0,0,0,.2);border-top-color:var(--accent);"></span> Running micro scheduler…</div>';
@@ -276,11 +302,20 @@ async function runFullMicro() {
     toast(d.message, 'success');
     refreshStats();
   } catch(e) { toast('Network error', 'error'); }
+  finally {
+    btn.disabled = false;
+    btn.innerHTML = originalHtml;
+  }
 }
 
-async function runMicroCourse() {
+async function runMicroCourse(btn) {
   const courseId = document.getElementById('micro-course-select').value;
   if (!courseId) { toast('Select a course.', 'error'); return; }
+
+  const originalHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loader"></span> Running…';
+
   const randomize = document.getElementById('randomize-cb').checked;
   try {
     const r = await fetch(`${API}/schedule/micro/${courseId}`, {
@@ -294,6 +329,10 @@ async function runMicroCourse() {
       `<div class="card"><span class="badge-ok">✓ ${d.assigned_count} students assigned</span></div>`;
     refreshStats();
   } catch(e) { toast('Network error', 'error'); }
+  finally {
+    btn.disabled = false;
+    btn.innerHTML = originalHtml;
+  }
 }
 
 // == Schedule view =============================================================
@@ -352,7 +391,10 @@ function filterSchedule() {
 }
 
 // == Export ====================================================================
-async function exportFile(url, filename) {
+async function exportFile(url, filename, btn) {
+  const originalHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loader"></span> Exporting…';
   try {
     const r = await fetch(API.replace('/api','') + url);
     if (!r.ok) { const d = await r.json(); toast(d.error, 'error'); return; }
@@ -363,6 +405,10 @@ async function exportFile(url, filename) {
     a.click();
     toast(`Downloading ${filename}…`, 'success');
   } catch(e) { toast('Export failed: ' + e.message, 'error'); }
+  finally {
+    btn.disabled = false;
+    btn.innerHTML = originalHtml;
+  }
 }
 
 // == Reset ====================================================================
