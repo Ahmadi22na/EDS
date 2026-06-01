@@ -11,6 +11,7 @@ from __future__ import annotations
 import io
 import logging
 from typing import Any, Dict, List
+from collections import defaultdict
 
 import openpyxl
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -18,7 +19,7 @@ from openpyxl.utils import get_column_letter
 
 logger = logging.getLogger(__name__)
 
-# ── Style helpers ─────────────────────────────────────────────────────────────
+# == Style helpers =============================================================
 
 _HEADER_FILL = PatternFill("solid", fgColor="1F4E79")
 _ALT_FILL = PatternFill("solid", fgColor="D6E4F0")
@@ -66,7 +67,7 @@ def _auto_width(ws):
         ws.column_dimensions[col_letter].width = min(max_len + 4, 40)
 
 
-# ── Main export ───────────────────────────────────────────────────────────────
+# == Main export ===============================================================
 
 
 def generate_excel(schedule_rows: List[Dict[str, Any]]) -> bytes:
@@ -143,7 +144,6 @@ def _build_lab_supervisor_sheet(wb, rows: List[Dict]):
     ws.freeze_panes = "A3"
 
     # Group by (lab_number, date, start_time)
-    from collections import defaultdict
 
     groups: Dict[tuple, List[Dict]] = defaultdict(list)
     for row in rows:
@@ -218,8 +218,6 @@ def _build_lab_supervisor_sheet(wb, rows: List[Dict]):
 def _build_course_coordinator_sheet(wb, rows: List[Dict]):
     ws = wb.create_sheet("Course Coordinator")
     ws.freeze_panes = "A3"
-
-    from collections import defaultdict
 
     groups: Dict[str, List[Dict]] = defaultdict(list)
     for row in rows:

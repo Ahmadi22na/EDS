@@ -64,7 +64,9 @@ from sqlalchemy.exc import IntegrityError
 logger = logging.getLogger(__name__)
 
 # = Scheduling constants (Tasks 6) ==========================================
-SLOT_BUFFER_MINUTES = 10  # gap before the first exam in a slot
+SLOT_BUFFER_MINUTES = (
+    10  # gap before the first exam in a slot #not used in final version;
+)
 SESSION_GAP_MINUTES = 10  # mandatory break between consecutive sessions
 
 
@@ -123,7 +125,7 @@ def _split_slot_into_sessions(
         sessions_times.append((session_start.strftime(fmt), session_end.strftime(fmt)))
 
         # 4. Apply the 10-minute buffer ONLY AFTER the exam finishes
-        current_time = session_end + timedelta(minutes=10)
+        current_time = session_end + timedelta(minutes=SESSION_GAP_MINUTES)
 
     return sessions_times
 
@@ -327,7 +329,6 @@ def generate_exam_days(time_limit_s: int = 60) -> Dict[str, Any]:
     course_map = {c.id: c for c in courses}
 
     # Group plans by (lab_id, time_slot_id) to sequence them
-    from collections import defaultdict
 
     slot_groups: Dict[Tuple[int, int], List] = defaultdict(list)
     for plan in plans:
@@ -956,7 +957,7 @@ def generate_wasted_time_report(plans, scheduler):
         # Add the exam's duration to this slot's total used time
         slot_usage[slot_key] += exam_duration
 
-    print("\n--- 🚨 WASTED TIME REPORT 🚨 ---")
+    logger.info("\n---  WASTED TIME REPORT  ---")
     total_wasted_university_minutes = 0
 
     for slot_key, used_minutes in slot_usage.items():
@@ -971,17 +972,17 @@ def generate_wasted_time_report(plans, scheduler):
 
         # Only print if time is actually being wasted (allowing a 10 min buffer for transition)
         if wasted_minutes > 10:
-            print(
+            logger.info(
                 f"Lab ID: {lab_id} | TimeSlot ID: {time_slot_id} ({total_slot_minutes} mins total)"
             )
-            print(
+            logger.info(
                 f"  -> Used by Exam: {used_minutes} mins | WASTED: {wasted_minutes} mins"
             )
 
-    print("-" * 30)
-    print(
+    logger.info("-" * 30)
+    logger.info(
         f"TOTAL WASTED TIME ACROSS ALL LABS: {total_wasted_university_minutes} minutes"
     )
-    print(
+    logger.info(
         f"Equivalent to {total_wasted_university_minutes / 60:.2f} hours of empty labs!\n"
     )
