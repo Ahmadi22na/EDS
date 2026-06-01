@@ -8,6 +8,7 @@ Generates styled Excel output with multiple sheets:
 """
 
 from __future__ import annotations
+
 import io
 import logging
 from typing import Any, Dict, List
@@ -18,7 +19,7 @@ from openpyxl.utils import get_column_letter
 
 logger = logging.getLogger(__name__)
 
-# ── Style helpers ─────────────────────────────────────────────────────────────
+# == Style helpers =============================================================
 
 _HEADER_FILL = PatternFill("solid", fgColor="1F4E79")
 _ALT_FILL = PatternFill("solid", fgColor="D6E4F0")
@@ -66,7 +67,7 @@ def _auto_width(ws):
         ws.column_dimensions[col_letter].width = min(max_len + 4, 40)
 
 
-# ── Main export ───────────────────────────────────────────────────────────────
+# == Main export ===============================================================
 
 
 def generate_excel(schedule_rows: List[Dict[str, Any]]) -> bytes:
