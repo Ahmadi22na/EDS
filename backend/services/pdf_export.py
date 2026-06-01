@@ -245,7 +245,6 @@ def generate_lab_supervisor_pdf(schedule_rows: List[Dict[str, Any]]) -> bytes:
             # Note: "session_name" or "الجلسة 1" should be mapped based on your DB if available, using placeholder "1" here
             table_data.append(
                 [
-                    
                     ar("الجلسة 1"),  # Session
                     ar(row["section_number"]),  # Section
                     ar(row["course_code"]),  # Course Code
@@ -340,7 +339,7 @@ def generate_course_coordinator_pdf(schedule_rows: List[Dict[str, Any]]) -> byte
         col_widths = [3 * cm, 2.5 * cm, 4 * cm, 2 * cm, 2 * cm, 8 * cm, 3.5 * cm]
         tbl = Table(table_data, colWidths=col_widths, repeatRows=1)
         tbl.setStyle(_table_style_base())
-        tbl.setStyle(TableStyle([('FONTNAME', (0, 1), (1, -1), 'Helvetica')]))
+        tbl.setStyle(TableStyle([("FONTNAME", (0, 1), (1, -1), "Helvetica")]))
         story.append(tbl)
         story.append(Spacer(1, 0.8 * cm))
 
