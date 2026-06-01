@@ -681,7 +681,9 @@ def run_micro_scheduling(
 # ========================================================================
 
 
-def generate_full_schedule(randomize: bool = False) -> Dict[str, Any]:
+def generate_full_schedule(
+    randomize: bool = False, time_limit_s: int = 30
+) -> Dict[str, Any]:
     """
     Run micro scheduling for ALL courses that have sessions.
     Returns summary stats including any conflicts.
@@ -693,7 +695,9 @@ def generate_full_schedule(randomize: bool = False) -> Dict[str, Any]:
     results: Dict[str, Any] = {"success": [], "failed": [], "all_conflicts": []}
     for course in courses:
         try:
-            result = run_micro_scheduling(course.id, randomize=randomize)
+            result = run_micro_scheduling(
+                course.id, randomize=randomize, time_limit_s=time_limit_s
+            )
             entry = {
                 "course_id": course.id,
                 "course_code": course.course_code,

@@ -175,11 +175,10 @@ async function runMacro() {
   const btn = document.getElementById('btn-macro');
   btn.disabled = true;
   btn.innerHTML = '<span class="loader"></span> Scheduling…';
-  const tl = parseInt(document.getElementById('macro-time-limit').value) || 60;
   try {
     const r = await fetch(`${API}/generate-days`, {
       method: 'POST', headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({ time_limit_s: tl })
+      body: JSON.stringify({})
     });
     const d = await r.json();
     if (!r.ok) { 

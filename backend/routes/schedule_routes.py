@@ -29,12 +29,9 @@ schedule_bp = Blueprint("schedule", __name__)
 def generate_days():
     """
     Trigger Phase 1 macro scheduling.
-    Optional JSON body: { "time_limit_s": 60 }
+    Uses SOLVER_TIME_LIMIT_MACRO from configuration.
     """
-    body = request.get_json(silent=True) or {}
-    time_limit = int(
-        body.get("time_limit_s", current_app.config["SOLVER_TIME_LIMIT_MACRO"])
-    )
+    time_limit = int(current_app.config["SOLVER_TIME_LIMIT_MACRO"])
 
     try:
         result = generate_exam_days(time_limit_s=time_limit)
@@ -84,13 +81,12 @@ def generate_days():
 def micro_schedule_course(course_id: int):
     """
     Run micro scheduling for one course.
-    Optional JSON body: { "randomize": false, "time_limit_s": 30 }
+    Optional JSON body: { "randomize": false }
+    Uses SOLVER_TIME_LIMIT_MICRO from configuration.
     """
     body = request.get_json(silent=True) or {}
     randomize = bool(body.get("randomize", False))
-    time_limit = int(
-        body.get("time_limit_s", current_app.config["SOLVER_TIME_LIMIT_MICRO"])
-    )
+    time_limit = int(current_app.config["SOLVER_TIME_LIMIT_MICRO"])
 
     try:
         result = run_micro_scheduling(
@@ -120,12 +116,14 @@ def full_schedule():
     """
     Run micro scheduling for ALL scheduled courses.
     Optional JSON body: { "randomize": false }
+    Uses SOLVER_TIME_LIMIT_MICRO from configuration.
     """
     body = request.get_json(silent=True) or {}
     randomize = bool(body.get("randomize", False))
+    time_limit = int(current_app.config["SOLVER_TIME_LIMIT_MICRO"])
 
     try:
-        result = generate_full_schedule(randomize=randomize)
+        result = generate_full_schedule(randomize=randomize, time_limit_s=time_limit)
     except ServiceError as e:
         return jsonify({"error": str(e)}), 422
 
