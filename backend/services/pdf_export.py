@@ -222,7 +222,7 @@ def generate_lab_supervisor_pdf(schedule_rows: List[Dict[str, Any]]) -> bytes:
         )
         story.append(
             Paragraph(
-                ar(f"تاريخ ووقت الامتحان: {date}  |  {start} - {end}"),
+                ar(f"تاريخ ووقت الامتحان: {str(date)[:10]}  |  {start} - {end}"),
                 styles["ArabicTextRight"],
             )
         )
@@ -245,6 +245,7 @@ def generate_lab_supervisor_pdf(schedule_rows: List[Dict[str, Any]]) -> bytes:
             # Note: "session_name" or "الجلسة 1" should be mapped based on your DB if available, using placeholder "1" here
             table_data.append(
                 [
+                    
                     ar("الجلسة 1"),  # Session
                     ar(row["section_number"]),  # Section
                     ar(row["course_code"]),  # Course Code
@@ -326,9 +327,9 @@ def generate_course_coordinator_pdf(schedule_rows: List[Dict[str, Any]]) -> byte
         for row in sorted(group, key=lambda x: x["student_id"]):
             table_data.append(
                 [
-                    ar(f"{row['start_time']}-{row['end_time']}"),
-                    ar(row["date"]),
-                    ar(f"{row['lab_name']} ({row['lab_number']})"),
+                    ar(f"{row['start_time']}") + " — " + ar(f"{row['end_time']}"),
+                    ar(str(row["date"])[:10]),
+                    ar(f"{row['lab_name']} "),
                     ar(str(row["device_number"])),
                     ar(row["section_number"]),
                     ar(row["student_name"]),
