@@ -53,7 +53,7 @@ if _REPORTLAB_OK:
             f"CRITICAL: Cannot find Arabic font! Please place '{FONT_FILE_NAME}' exactly here: {FONT_PATH}"
         )
 
-    pdfmetrics.registerFont(TTFont(FONT_NAME, FONT_PATH))
+    
 
 if _REPORTLAB_OK:
     try:
@@ -174,7 +174,6 @@ def _page_header_footer(canvas, doc):
 
 # Lab Supervisor PDF (كشف المراقبين) ========================================
 
-
 def generate_lab_supervisor_pdf(schedule_rows: List[Dict[str, Any]]) -> bytes:
     _check_reportlab()
     styles = _get_styles()
@@ -188,20 +187,23 @@ def generate_lab_supervisor_pdf(schedule_rows: List[Dict[str, Any]]) -> bytes:
         topMargin=2 * cm,
         bottomMargin=1.5 * cm,
     )
-    story = []
 
-    # Title matching Yarmouk's template
+    story = []
+    if schedule_rows:
+        logger.warning("SAMPLE ROW: %s", schedule_rows[0])
+
     story.append(Paragraph(ar("جامعة اليرموك"), styles["ArabicTitle"]))
     story.append(
         Paragraph(
-            ar("مركز التعلم الإلكتروني قسم الامتحانات المحوسبة"), styles["ArabicTitle"]
+            ar("مركز التعلم الإلكتروني قسم الامتحانات المحوسبة"),
+            styles["ArabicTitle"],
         )
     )
     story.append(Paragraph(ar("كشف المراقبين"), styles["ArabicSubTitle"]))
     story.append(Spacer(1, 0.4 * cm))
 
-    # Group by (lab_number, date, start_time)
     groups = defaultdict(list)
+
     for row in schedule_rows:
         key = (
             row["lab_number"],
@@ -212,25 +214,45 @@ def generate_lab_supervisor_pdf(schedule_rows: List[Dict[str, Any]]) -> bytes:
         )
         groups[key].append(row)
 
+    
+    session_number_map: Dict[tuple, int] = {}
+    lab_session_counter: Dict[Any, int] = defaultdict(int)
+
+    for key in sorted(groups.keys()):
+        lab_no = key[0]
+        lab_session_counter[lab_no] += 1
+        session_number_map[key] = lab_session_counter[lab_no]
+
     for key in sorted(groups.keys()):
         lab_no, lab_name, date, start, end = key
         group = groups[key]
+        session_num = session_number_map[key]
 
-        # Template Header Data
-        story.append(
-            Paragraph(ar(f"المختبر: {lab_name} ({lab_no})"), styles["ArabicTextRight"])
-        )
+        story.append(Paragraph(ar(f"المختبر: {lab_name}"), styles["ArabicTextRight"]))
+
+        formatted_date = str(date)[:10]
+        try:
+            formatted_date = datetime.strptime(formatted_date, "%Y-%m-%d").strftime("%d-%m-%Y")
+        except Exception:
+            pass
+        print(repr(formatted_date))
+        logger.warning("FORMATTED DATE = %r", formatted_date)
+        #  ندمج النص العربي والأرقام في استدعاء ar() واحد
+        
         story.append(
             Paragraph(
-                ar(f"تاريخ ووقت الامتحان: {str(date)[:10]}  |  {start} - {end}"),
-                styles["ArabicTextRight"],
-            )
+                f"<font name='Helvetica'>{formatted_date}</font> "
+                + ar("التاريخ:"),
+                styles["ArabicTextRight"]
+    )
+)
+
+
+        story.append(
+            Paragraph(ar(f"الوقت: {start}"+ " - " + f"{end}"), styles["ArabicTextRight"])
         )
         story.append(Spacer(1, 0.2 * cm))
 
-        # Table Columns (Ordered Left-to-Right for rendering, so Arabic reads correctly RTL)
-        # Target RTL: رقم الجهاز | رقم الطالب | الاسم | رمز المساق | الشعبه | الجلسة
-        # To draw it so "رقم الجهاز" is on the far right, it must be the LAST item in the row array.
         headers = [
             ar("الجلسة"),
             ar("الشعبه"),
@@ -239,33 +261,49 @@ def generate_lab_supervisor_pdf(schedule_rows: List[Dict[str, Any]]) -> bytes:
             ar("رقم الطالب"),
             ar("رقم الجهاز"),
         ]
+
         table_data = [headers]
 
         for row in sorted(group, key=lambda x: x["device_number"]):
-            # Note: "session_name" or "الجلسة 1" should be mapped based on your DB if available, using placeholder "1" here
             table_data.append(
                 [
-                    
-                    ar("الجلسة 1"),  # Session
-                    ar(row["section_number"]),  # Section
-                    ar(row["course_code"]),  # Course Code
-                    ar(row["student_name"]),  # Student Name
-                    ar(row["student_id"]),  # Student ID
-                    ar(str(row["device_number"])),  # Device Number (Far Right)
+                    ar(str(session_num)),        
+                    ar(row["section_number"]),
+                    ar(row["course_code"]),
+                    ar(row["student_name"]),
+                    ar(row["student_id"]),
+                    ar(str(row["device_number"])),
                 ]
             )
 
         col_widths = [2 * cm, 2 * cm, 2.5 * cm, 6 * cm, 3.5 * cm, 2 * cm]
-        tbl = Table(table_data, colWidths=col_widths, repeatRows=1)
+
+        tbl = Table(
+            table_data,
+            colWidths=col_widths,
+            repeatRows=1,
+        )
+
         tbl.setStyle(_table_style_base())
+        tbl.setStyle(
+            TableStyle(
+                [
+                    ("FONTNAME", (5, 1), (5, -1), "Helvetica"),
+                ]
+            )
+        )
+
         story.append(tbl)
         story.append(Spacer(1, 0.8 * cm))
 
-    doc.build(story, onFirstPage=_page_header_footer, onLaterPages=_page_header_footer)
+    doc.build(
+        story,
+        onFirstPage=_page_header_footer,
+        onLaterPages=_page_header_footer,
+    )
+
     buf.seek(0)
     return buf.read()
-
-
 # Course Coordinator PDF (كشف منسق المساق) ==================================
 
 
