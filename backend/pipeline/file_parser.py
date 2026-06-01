@@ -16,7 +16,7 @@ import pandas as pd
 
 logger = logging.getLogger(__name__)
 
-# ─── Expected column sets ────────────────────────────────────────────────────
+# Expected column sets ====================================================
 
 COURSES_REQUIRED = {"course_name", "course_code", "number_of_students", "exam_duration"}
 LABS_REQUIRED = {"lab_name", "lab_number", "capacity", "available_time_slots"}
@@ -43,7 +43,7 @@ def _check_required(df: pd.DataFrame, required: set, file_type: str):
         )
 
 
-# ─── Courses ─────────────────────────────────────────────────────────────────
+# Courses =================================================================
 
 
 def parse_courses_file(path: str | Path) -> List[Dict[str, Any]]:
@@ -93,7 +93,7 @@ def parse_courses_file(path: str | Path) -> List[Dict[str, Any]]:
     return records
 
 
-# ─── Labs ────────────────────────────────────────────────────────────────────
+# Labs ====================================================================
 
 _DATE_FMTS = ["%Y-%m-%d", "%d/%m/%Y", "%m/%d/%Y", "%d-%m-%Y"]
 
@@ -201,7 +201,7 @@ def parse_labs_file(path: str | Path) -> List[Dict[str, Any]]:
     return records
 
 
-# ─── Students ────────────────────────────────────────────────────────────────
+# Students ================================================================
 
 
 def parse_students_file(path: str | Path) -> List[Dict[str, Any]]:
