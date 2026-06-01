@@ -2,8 +2,8 @@
 services/pdf_export.py
 ======================
 Generates two PDF reports using ReportLab with Full Arabic RTL Support:
-  1. Lab Supervisors Report (كشف المراقبين) — grouped by lab
-  2. Course Coordinators Report (كشف منسق المساق) — grouped by course
+  1. Lab Supervisors Report (كشف المراقبين) - grouped by lab
+  2. Course Coordinators Report (كشف منسق المساق) - grouped by course
 """
 
 from __future__ import annotations
@@ -327,7 +327,7 @@ def generate_course_coordinator_pdf(schedule_rows: List[Dict[str, Any]]) -> byte
         for row in sorted(group, key=lambda x: x["student_id"]):
             table_data.append(
                 [
-                    ar(f"{row['start_time']}") + " — " + ar(f"{row['end_time']}"),
+                    f"{row['start_time']}" + " - " + f"{row['end_time']}",
                     ar(str(row["date"])[:10]),
                     ar(f"{row['lab_name']} "),
                     ar(str(row["device_number"])),
@@ -340,6 +340,7 @@ def generate_course_coordinator_pdf(schedule_rows: List[Dict[str, Any]]) -> byte
         col_widths = [3 * cm, 2.5 * cm, 4 * cm, 2 * cm, 2 * cm, 8 * cm, 3.5 * cm]
         tbl = Table(table_data, colWidths=col_widths, repeatRows=1)
         tbl.setStyle(_table_style_base())
+        tbl.setStyle(TableStyle([('FONTNAME', (0, 1), (1, -1), 'Helvetica')]))
         story.append(tbl)
         story.append(Spacer(1, 0.8 * cm))
 
