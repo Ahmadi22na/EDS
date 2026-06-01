@@ -86,7 +86,7 @@
           </div>
           <div id="file-name-courses" class="file-info" style="display:none;"></div>
           <div class="btn-row">
-            <button class="btn btn-primary" onclick="triggerUpload('courses')">⬆ Upload Courses</button>
+            <button class="btn btn-primary" onclick="triggerUpload('courses', this)">⬆ Upload Courses</button>
           </div>
           <div id="courses-result" style="margin-top:.75rem;"></div>
         </div>
@@ -104,7 +104,7 @@
           </div>
           <div id="file-name-labs" class="file-info" style="display:none;"></div>
           <div class="btn-row">
-            <button class="btn btn-primary" onclick="triggerUpload('labs')">⬆ Upload Labs</button>
+            <button class="btn btn-primary" onclick="triggerUpload('labs', this)">⬆ Upload Labs</button>
           </div>
           <div id="labs-result" style="margin-top:.75rem;"></div>
         </div>
@@ -163,7 +163,7 @@
         </div>
         <div id="file-name-students" class="file-info" style="display:none;"></div>
         <div class="btn-row">
-          <button class="btn btn-primary" onclick="uploadStudents()">⬆ Upload Students</button>
+          <button class="btn btn-primary" onclick="uploadStudents(this)">⬆ Upload Students</button>
         </div>
         <div id="students-result" style="margin-top:.75rem;"></div>
       </div>
@@ -184,7 +184,7 @@
           </label>
         </div>
         <div class="btn-row">
-          <button class="btn btn-success" onclick="runFullMicro()">▶ Run Full Schedule (All Courses)</button>
+          <button class="btn btn-success" onclick="runFullMicro(this)">▶ Run Full Schedule (All Courses)</button>
         </div>
       </div>
 
@@ -193,7 +193,7 @@
         <select class="select-styled" id="micro-course-select" style="margin-bottom:1rem;">
           <option value="">— select a course —</option>
         </select>
-        <button class="btn btn-outline" onclick="runMicroCourse()">▶ Schedule This Course</button>
+        <button class="btn btn-outline" onclick="runMicroCourse(this)">▶ Schedule This Course</button>
       </div>
 
       <div id="micro-result"></div>
@@ -227,7 +227,7 @@
           <p style="font-size:.83rem;color:var(--muted);margin-bottom:1rem;">
             3 sheets: Full Schedule, Lab Supervisor view, Course Coordinator view.
           </p>
-          <button class="btn btn-success" onclick="exportFile('/api/export/excel', 'exam_schedule.xlsx')">
+          <button class="btn btn-success" onclick="exportFile('/api/export/excel', 'exam_schedule.xlsx', this)">
             ⬇ Download Excel
           </button>
         </div>
@@ -237,7 +237,7 @@
           <p style="font-size:.83rem;color:var(--muted);margin-bottom:1rem;">
             Grouped by lab and time slot with device seating plan.
           </p>
-          <button class="btn btn-primary" onclick="exportFile('/api/export/pdf?type=lab_supervisor', 'lab_supervisor_report.pdf')">
+          <button class="btn btn-primary" onclick="exportFile('/api/export/pdf?type=lab_supervisor', 'lab_supervisor_report.pdf', this)">
             ⬇ Download PDF
           </button>
         </div>
@@ -247,7 +247,7 @@
           <p style="font-size:.83rem;color:var(--muted);margin-bottom:1rem;">
             Grouped by course with alphabetical student list and seat assignments.
           </p>
-          <button class="btn btn-warn" onclick="exportFile('/api/export/pdf?type=course_coordinator', 'course_coordinator_report.pdf')">
+          <button class="btn btn-warn" onclick="exportFile('/api/export/pdf?type=course_coordinator', 'course_coordinator_report.pdf', this)">
             ⬇ Download PDF
           </button>
         </div>
